@@ -16,8 +16,8 @@ export default function Nav() {
           </span>
         </Link>
 
-        {/* Center: beta status */}
-        <div className="hidden items-center gap-3 md:flex" aria-hidden="true">
+        {/* Center: beta status — lg+ only, so the link row fits at md */}
+        <div className="hidden items-center gap-3 lg:flex" aria-hidden="true">
           <span className="h-px w-8 bg-gold/50" />
           <span className="flex items-center gap-2 font-sans text-2xs tracking-eyebrow text-ink-muted">
             <span className="pulse-glow h-1.5 w-1.5 rounded-full bg-gold" />
@@ -26,13 +26,23 @@ export default function Nav() {
           <span className="h-px w-8 bg-gold/50" />
         </div>
 
-        {/* Right: map-of-the-day + journal + waitlist links + try-free pill */}
+        {/* Right: map-of-the-day + podcast + journal + waitlist links + try-free pill */}
         <div className="flex items-center gap-6">
           <Link
             href="/map-of-the-day"
             className="group relative hidden font-sans text-xs tracking-eyebrow text-ink-muted transition-colors hover:text-ink md:inline-block"
           >
             MAP OF THE DAY
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-1 left-0 h-px w-0 bg-ink transition-all duration-300 group-hover:w-full"
+            />
+          </Link>
+          <Link
+            href="/podcast"
+            className="group relative hidden font-sans text-xs tracking-eyebrow text-ink-muted transition-colors hover:text-ink md:inline-block"
+          >
+            PODCAST
             <span
               aria-hidden="true"
               className="absolute -bottom-1 left-0 h-px w-0 bg-ink transition-all duration-300 group-hover:w-full"

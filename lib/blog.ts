@@ -14,6 +14,14 @@ export type BlogPost = {
 
 export const posts: BlogPost[] = [
   {
+    slug: "following-gods-will-one-step-at-a-time",
+    title: "Follow God One Step at a Time (Papa Vaughan, Episode 1)",
+    description:
+      "An 84-year-old retired missionary on the call he argued with for years, the God who met him in it, and how to follow God's will one step at a time.",
+    datePublished: "2026-12-07",
+    readingTime: "11 min read",
+  },
+  {
     slug: "how-to-read-the-bible-in-context",
     title: "How to Read the Bible in Context (Keep Your Favorite Verses)",
     description:
