@@ -29,23 +29,28 @@ function joinNames(list: PodcastPlatform[]): string {
 export default function PlatformLinks({
   variant = "buttons",
   platforms,
+  only,
   fallback = "link",
   className = "",
 }: {
   variant?: Variant;
   /** Override the platform list (e.g. per-episode links). */
   platforms?: PodcastPlatform[];
+  /** Render just one platform, by name — e.g. only="YouTube". */
+  only?: string;
   fallback?: Fallback;
   className?: string;
 }) {
-  const list = platforms ?? availablePlatforms();
+  const base = platforms ?? availablePlatforms();
+  const list = only ? base.filter((p) => p.name === only) : base;
+  const names = only ? PLATFORMS.filter((p) => p.name === only) : PLATFORMS;
 
   if (list.length === 0) {
     if (fallback === "none") return null;
     if (fallback === "text") {
       // Names without links — reads correctly mid-sentence.
       return (
-        <span className={`font-sans ${className}`}>{joinNames(PLATFORMS)}</span>
+        <span className={`font-sans ${className}`}>{joinNames(names)}</span>
       );
     }
     return (

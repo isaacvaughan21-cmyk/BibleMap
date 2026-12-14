@@ -53,6 +53,12 @@ export type PodcastEpisode = {
    * platform is absent here.
    */
   links?: PodcastPlatform[];
+  /**
+   * YouTube video id (the 11-character code after `v=`), not the full URL.
+   * Drives the in-post embed and the episode's social/featured image. Leave
+   * it empty and the embed is skipped rather than rendering a broken player.
+   */
+  youtubeId?: string;
   /** Slug of the companion journal post, if there is one. */
   postSlug?: string;
   /** A few lines worth pulling out as a teaser. */
@@ -65,9 +71,10 @@ export const episodes: PodcastEpisode[] = [
     title: "The Call He Argued With for Years",
     description:
       "Papa Vaughan on the call he fought as a bashful farm kid, the day he finally said yes, and what it means to follow God one step at a time when you cannot see the bigger picture.",
-    datePublished: "2026-12-07",
+    datePublished: "2026-12-13",
     duration: "19 min",
-    postSlug: "following-gods-will-one-step-at-a-time",
+    youtubeId: "",
+    postSlug: "knowing-gods-will-missionary-grandfather",
     highlights: [
       "“God turned my greatest weakness into my greatest strength.”",
       "“God is not going to send you where He can’t keep you.”",
@@ -84,4 +91,43 @@ export const episodeLinks = (episode: PodcastEpisode): PodcastPlatform[] => {
     const match = perEpisode.find((p) => p.name === show.name);
     return match && match.url.trim().length > 0 ? match : show;
   }).filter((p) => p.url.trim().length > 0);
+};
+
+/** Watch URL for an episode — its own YouTube link, or one built from the id. */
+export const youtubeWatchUrl = (episode: PodcastEpisode): string => {
+  const explicit = (episode.links ?? []).find((p) => p.name === "YouTube");
+  if (explicit && explicit.url.trim()) return explicit.url.trim();
+  const show = PLATFORMS.find((p) => p.name === "YouTube");
+  if (show && show.url.trim()) return show.url.trim();
+  const id = episode.youtubeId?.trim();
+  return id ? `https://www.youtube.com/watch?v=${id}` : "";
+};
+
+/**
+ * Featured / social image for an episode: YouTube's own thumbnail for the
+ * video. Returns "" when there is no video id yet, so callers fall back to
+ * the site-wide OG image instead of linking a 404.
+ */
+export const youtubeThumbnail = (episode: PodcastEpisode): string => {
+  const id = episode.youtubeId?.trim();
+  return id ? `https://i.ytimg.com/vi/${id}/maxresdefault.jpg` : "";
+};
+
+/** Look an episode up by the slug of its companion journal post. */
+export const episodeByPostSlug = (slug: string): PodcastEpisode | undefined =>
+  episodes.find((e) => e.postSlug === slug);
+
+/**
+ * Featured / social image for a journal post that accompanies an episode:
+ * that episode's YouTube thumbnail, falling back to the site-wide OG image.
+ *
+ * Takes the slug (not an object) and resolves the site URL itself, so an MDX
+ * page can call it straight inside `export const metadata` — MDX hoists that
+ * export above the page's other consts, so metadata must not reference them.
+ */
+export const featuredImageForPost = (slug: string): string => {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hodos.app";
+  const episode = episodeByPostSlug(slug);
+  const thumbnail = episode ? youtubeThumbnail(episode) : "";
+  return thumbnail || `${siteUrl}/opengraph-image`;
 };

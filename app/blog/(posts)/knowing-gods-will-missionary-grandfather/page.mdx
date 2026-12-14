@@ -1,0 +1,221 @@
+import PlatformLinks from "@/components/podcast/PlatformLinks";
+import YouTubeEmbed from "@/components/podcast/YouTubeEmbed";
+import { featuredImageForPost } from "@/lib/podcast";
+
+export const SLUG = "knowing-gods-will-missionary-grandfather";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hodos.app";
+export const POST_URL = `${SITE_URL}/blog/${SLUG}`;
+
+export const TAGS = ["Faith", "Podcast", "God’s Will", "Missions"];
+
+export const FEATURED_ALT =
+  "Papa Vaughan, an 84-year-old retired missionary, on the Wisdom with Papa Vaughan podcast";
+
+{/* MDX hoists `metadata` above every other export in this file, so it must
+    not reference the consts above — featuredImageForPost (an import, which
+    IS hoisted) resolves the episode’s YouTube thumbnail on its own. */}
+export const metadata = {
+  title: "Knowing God’s Will: Advice From an 84-Year-Old Missionary",
+  description:
+    "My grandfather argued with God for years, then got sent to Mexico without a word of Spanish. Here’s what he taught me about knowing God’s will.",
+  alternates: { canonical: "/blog/knowing-gods-will-missionary-grandfather" },
+  keywords: [
+    "how to know God’s will for your life",
+    "how to hear God’s voice",
+    "following God’s call",
+    "missionary stories",
+    "Christian podcast",
+    "finding your purpose in Christ",
+  ],
+  openGraph: {
+    title: "Knowing God’s Will: Advice From an 84-Year-Old Missionary",
+    description:
+      "My grandfather argued with God for years, then got sent to Mexico without a word of Spanish. Here’s what he taught me about knowing God’s will.",
+    url: "/blog/knowing-gods-will-missionary-grandfather",
+    siteName: "Hodos",
+    type: "article",
+    publishedTime: "2026-12-13T00:00:00.000Z",
+    images: [
+      {
+        url: featuredImageForPost("knowing-gods-will-missionary-grandfather"),
+        alt: "Papa Vaughan, an 84-year-old retired missionary, on the Wisdom with Papa Vaughan podcast",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Knowing God’s Will: Advice From an 84-Year-Old Missionary",
+    description:
+      "My grandfather argued with God for years, then got sent to Mexico without a word of Spanish. Here’s what he taught me about knowing God’s will.",
+    images: [
+      {
+        url: featuredImageForPost("knowing-gods-will-missionary-grandfather"),
+        alt: "Papa Vaughan, an 84-year-old retired missionary, on the Wisdom with Papa Vaughan podcast",
+      },
+    ],
+  },
+};
+
+export const FEATURED_IMAGE = featuredImageForPost(SLUG);
+
+export const articleJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: "How Do You Find Your Purpose in Christ? I Asked My 84-Year-Old Grandfather.",
+  alternativeHeadline: "Knowing God's Will: Advice From an 84-Year-Old Missionary",
+  description: "My grandfather argued with God for years, then got sent to Mexico without a word of Spanish. Here's what he taught me about knowing God's will.",
+  articleSection: "Faith",
+  keywords: TAGS.join(", "),
+  datePublished: "2026-12-13",
+  dateModified: "2026-12-13",
+  url: POST_URL,
+  image: [FEATURED_IMAGE],
+  mainEntityOfPage: { "@type": "WebPage", "@id": POST_URL },
+  author: { "@type": "Person", name: "Isaac Vaughan" },
+  publisher: {
+    "@type": "Organization",
+    name: "Hodos",
+    url: SITE_URL,
+    logo: { "@type": "ImageObject", url: `${SITE_URL}/icon.svg` },
+  },
+};
+
+export const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    {
+      "@type": "Question",
+      name: "How do you know God’s will for your life?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Papa Vaughan’s answer after decades on the mission field: “If you really and truly get your eyes off the will itself and how you’re going to deal with it and focus on him, and you make sure your relationship with him is correct, you cannot fail. He’ll call you, but he won’t answer the call for you.”",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "How do you hear God’s voice?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "One step at a time. You do not get to follow a hundred miles at once, and asking God where He is taking you mostly gets you “that’s none of your business.” Knowing you cannot do something on your own is a good place to start, because then you are ready to listen — and if He wants you to know something, you are going to get it.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "Where can I watch Wisdom with Papa Vaughan?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Episode 1 is on YouTube, Spotify, and Apple Podcasts. Every episode is listed on the Hodos podcast page.",
+      },
+    },
+  ],
+};
+
+<script
+  type="application/ld+json"
+  dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+/>
+
+<script
+  type="application/ld+json"
+  dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+/>
+
+<p className="mb-3 font-sans text-2xs tracking-eyebrow text-gold">WISDOM WITH PAPA VAUGHAN · EPISODE 1</p>
+
+# How Do You Find Your Purpose in Christ? I Asked My 84-Year-Old Grandfather.
+
+<p className="mb-4 font-sans text-2xs text-ink-muted">December 13, 2026 · 5 min read</p>
+
+<p className="mb-10 flex flex-wrap gap-2">
+  {TAGS.map((tag) => (
+    <span
+      key={tag}
+      className="rounded-full border border-rule px-3 py-1 font-sans text-2xs tracking-eyebrow text-ink-muted"
+    >
+      {tag}
+    </span>
+  ))}
+</p>
+
+My grandfather was so shy as a kid that he took a zero rather than stand up in front of a class he’d gone to school with for ten years. He was an A student. He just couldn’t make himself do it.
+
+That same man ended up preaching for the rest of his life. He was sent to the Sonora desert in northwest Mexico without knowing any Spanish, served as a missionary all over the world for decades, and became director of World Missions for the Church of God. He’s 84 now, and I want to share his stories with the world.
+
+For a long time I’ve wanted to ask him the questions I think a lot of people my age carry around. How do you know it’s really God calling you? What does hearing God’s voice actually look like? What do you do when you can’t figure out God’s will for your life? So I set a camera up in front of him and started a podcast called Wisdom with Papa Vaughan.
+
+The first episode is out now, and this is some of what he told me.
+
+<YouTubeEmbed episode={1} />
+
+## He argued with God for years
+
+I went in thinking his big struggle was about going to the mission field. He corrected me. He never wrestled with the call to missions. He wrestled with the call to preach at all, and he did it through his whole childhood and all of his teenage years.
+
+“No, Lord, I can’t do that. You know I can’t do that.” That’s how he described those prayers. He thought God had picked the wrong guy.
+
+Looking back, he believes God turned his greatest weakness into his greatest strength. The way he explained how that happens is advice worth remembering:
+
+> “He doesn’t grab you up and slam you against the wall. He prepares you a step at a time. So you don’t hardly know what he’s doing. Until one day you wake up and you’re like, well, how did I get here? By following God.”
+
+## How to hear God’s voice
+
+When I asked Papa how you can tell it’s God telling you to do something, he went straight back to following “one step at a time.” You don’t get to follow a hundred miles at once, and if you ask God where He’s taking you, Papa thinks His answer is pretty much “that’s none of your business.”
+
+> “Your business is not to figure it out. If I follow you, where am I going to be 10 years from now? No. You just worry about the next step.”
+
+He also said that knowing you can’t do something on your own is a good place to start, because “you’ll be ready to listen.” And if you’re upset with God, go ahead and tell Him. He already knows.
+
+I pushed a little and asked how God actually lets you know. He said you don’t have to worry about that part: “If he wants you to know something. You’re going to get it.”
+
+## Sent to Mexico without a word of Spanish
+
+Papa got his call to missions at a Bible school in Greenville, South Carolina, while listening to a Filipino preacher. Naturally he assumed he was headed to the Philippines. The mission board sent him to the Sonora desert instead, and he still remembers his reaction: “Mexico? Where did that come from?”
+
+I asked him if he knew any Spanish when he got there. “No, I didn’t know what my name was.”
+
+When I asked how he handled being thrown into that, he gave me the line I’d put on a wall if I could:
+
+> “God is not going to send you where he can’t keep you.”
+
+He compared it to teaching a child to walk. You can’t walk for them, and you can’t hold their hand forever, but you also don’t toss them out in the bushes and leave them there.
+
+## “Lord, it looks like me and You are in trouble”
+
+There was a night when something had gone wrong that Papa couldn’t fix. He didn’t get into the details, and I didn’t push. What he did tell me was how he prayed. He reminded God that the only reason he was there was that he’d been doing his best to follow Him. Then he said:
+
+> “Now, it looks like me and you are in trouble. And there’s not a thing I can do about it. So I’m going to quit worrying about it and I’m going to sleep. Good night, Lord.”
+
+And he slept like a baby. He’s been praying some version of that ever since.
+
+## Learn from everybody, copy nobody
+
+Of everything Papa said, this is the part I keep coming back to.
+
+He told me to learn from everybody: from him, from my dad and mom, from my friends and the people I’m around every day. Then he added the other half. “Learn, but don’t copy. Don’t try to copy. God’s got plans for you.”
+
+What got me is that he included himself. He said to learn from everybody, “including what I’m telling you now.” I’ve looked up to this man my whole life. If there’s anyone I’d want to copy, it’s him, and he sat across from me and told me not to. His example is worth learning from, but the plans God has for me aren’t the same ones He had for Papa, and trying to become a copy of him would mean missing my own.
+
+He was honest that learning from everybody also means sorting through it. “There’s a whole lot of rejecting you’ll have to put out too.” Not everything people hand you is meant for you to keep.
+
+There’s one example he does say to copy: Jesus.
+
+## How do you know God’s will for your life?
+
+At the end, I asked what he’d say to someone watching who is struggling to know God’s will. This was his answer:
+
+> “If you really and truly get your eyes off the will itself and how you’re going to deal with it and focus on him, and you make sure your relationship with him is correct, you cannot fail. He’ll call you, but he won’t answer the call for you.”
+
+## Watch the full episode
+
+There’s more in the conversation than I could fit here, packed full of wisdom that can change your life.
+
+Watch Episode 1 of Wisdom with Papa Vaughan on <PlatformLinks variant="inline" only="YouTube" fallback="text" />.
+
+If you’d rather listen, it’s on <PlatformLinks variant="inline" only="Spotify" fallback="text" /> and <PlatformLinks variant="inline" only="Apple Podcasts" fallback="text" /> too.
+
+<PlatformLinks className="my-8" fallback="none" />
+
+I started this show because I didn’t want Papa’s stories to only live in my memory. If one of them meets you where you are, subscribe so you catch the next episode, and send this to a friend who’s trying to work out what God wants for their life.
+
+Every episode lands on <a href="/podcast">the Hodos podcast page</a>.
