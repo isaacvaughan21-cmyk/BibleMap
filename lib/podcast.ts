@@ -85,7 +85,7 @@ export const episodes: PodcastEpisode[] = [
       "How Do You Find Your Purpose in Christ? I Asked My 84-Year-Old Grandfather.",
     description:
       "My grandfather argued with God for years, then got sent to Mexico without a word of Spanish. Here’s what he taught me about knowing God’s will.",
-    datePublished: "2026-12-13",
+    datePublished: "2026-12-02",
     duration: "19 min",
     youtubeId: "lIZMYhZknYY",
     postSlug: "knowing-gods-will-missionary-grandfather",
