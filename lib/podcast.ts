@@ -79,9 +79,12 @@ export type PodcastEpisode = {
 export const episodes: PodcastEpisode[] = [
   {
     number: 1,
-    title: "The Call He Argued With for Years",
+    // Keep this identical to the episode's YouTube title and the H1 of its
+    // journal post — the three are the same headline in three places.
+    title:
+      "How Do You Find Your Purpose in Christ? I Asked My 84-Year-Old Grandfather.",
     description:
-      "Papa Vaughan on the call he fought as a bashful farm kid, the day he finally said yes, and what it means to follow God one step at a time when you cannot see the bigger picture.",
+      "My grandfather argued with God for years, then got sent to Mexico without a word of Spanish. Here’s what he taught me about knowing God’s will.",
     datePublished: "2026-12-13",
     duration: "19 min",
     youtubeId: "lIZMYhZknYY",
