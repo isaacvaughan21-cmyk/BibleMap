@@ -27,6 +27,12 @@ export default function BlogLayout({
 
           <div className="flex items-center gap-6">
             <Link
+              href="/podcast"
+              className="hidden font-sans text-xs tracking-eyebrow text-ink-muted transition-colors hover:text-ink sm:inline-block"
+            >
+              PODCAST
+            </Link>
+            <Link
               href="/blog"
               className="hidden font-sans text-xs tracking-eyebrow text-ink-muted transition-colors hover:text-ink sm:inline-block"
             >

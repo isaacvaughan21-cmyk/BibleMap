@@ -14,6 +14,14 @@ export type BlogPost = {
 
 export const posts: BlogPost[] = [
   {
+    slug: "knowing-gods-will-missionary-grandfather",
+    title: "Knowing God's Will: Advice From an 84-Year-Old Missionary",
+    description:
+      "My grandfather argued with God for years, then got sent to Mexico without a word of Spanish. Here's what he taught me about knowing God's will.",
+    datePublished: "2026-12-13",
+    readingTime: "5 min read",
+  },
+  {
     slug: "how-to-read-the-bible-in-context",
     title: "How to Read the Bible in Context (Keep Your Favorite Verses)",
     description:
