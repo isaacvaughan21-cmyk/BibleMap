@@ -18,7 +18,7 @@ export const posts: BlogPost[] = [
     title: "Knowing God's Will: Advice From an 84-Year-Old Missionary",
     description:
       "My grandfather argued with God for years, then got sent to Mexico without a word of Spanish. Here's what he taught me about knowing God's will.",
-    datePublished: "2026-12-13",
+    datePublished: "2026-12-02",
     readingTime: "5 min read",
   },
   {
