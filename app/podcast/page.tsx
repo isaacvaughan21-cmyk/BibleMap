@@ -6,7 +6,6 @@ import {
   SHOW_TAGLINE,
   SHOW_TITLE,
   availablePlatforms,
-  episodeLinks,
   episodes,
 } from "@/lib/podcast";
 
@@ -15,8 +14,7 @@ const PAGE_URL = `${SITE_URL}/podcast`;
 
 export const metadata: Metadata = {
   title: `${SHOW_TITLE} — Podcast | Hodos`,
-  description:
-    "A podcast with Roland Vaughan — an 84-year-old retired missionary and former Director of World Missions — on hearing God's call and following Him one step at a time.",
+  description: SHOW_TAGLINE,
   alternates: { canonical: "/podcast" },
   openGraph: {
     title: `${SHOW_TITLE} — Podcast`,
@@ -41,6 +39,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 
 export default function PodcastPage() {
   const platforms = availablePlatforms();
+  const ordered = [...episodes].sort((a, b) => b.number - a.number);
 
   const seriesJsonLd = {
     "@context": "https://schema.org",
@@ -53,7 +52,7 @@ export default function PodcastPage() {
     publisher: { "@type": "Organization", name: "Hodos", url: SITE_URL },
   };
 
-  const episodeJsonLd = episodes.map((ep) => ({
+  const episodeJsonLd = ordered.map((ep) => ({
     "@context": "https://schema.org",
     "@type": "PodcastEpisode",
     episodeNumber: ep.number,
@@ -85,112 +84,51 @@ export default function PodcastPage() {
       <p className="mb-3 font-sans text-2xs tracking-eyebrow text-gold">
         PODCAST
       </p>
-      <h1 className="mb-4 font-serif text-xl leading-tight text-ink md:text-2xl">
+      <h1 className="mb-6 font-serif text-xl leading-tight text-ink md:text-2xl">
         {SHOW_TITLE}
       </h1>
-      <p className="mb-8 font-sans text-base leading-relaxed text-ink-muted md:text-md">
-        {SHOW_TAGLINE}
+      <p className="mb-10 font-sans text-base leading-relaxed text-ink-soft md:text-md">
+        {SHOW_DESCRIPTION}
       </p>
 
-      <PlatformLinks className="mb-12" fallback="none" />
+      <PlatformLinks className="mb-16" fallback="none" />
 
-      <div className="border-t border-rule pt-10">
-        <h2 className="mb-4 font-serif text-lg leading-snug text-ink">
-          Who is Papa Vaughan?
-        </h2>
-        <p className="mb-4 font-sans text-base leading-relaxed text-ink-soft">
-          Roland Vaughan is a retired missionary and the former Director of
-          World Missions for the Church of God. He has spent his life&rsquo;s
-          work serving Christ around the world — and he began as a farm kid in
-          upstate South Carolina so bashful he once took a zero in tenth grade
-          rather than stand up in front of a class he had known for ten years.
-        </p>
-        <p className="font-sans text-base leading-relaxed text-ink-soft">
-          His grandson Isaac asks the questions. Papa does the rest: the call he
-          argued with for years, the God who met him in it, and more stories of
-          God&rsquo;s goodness than one podcast can hold.
-        </p>
-      </div>
+      <h2 className="mb-8 border-t border-rule pt-10 font-serif text-lg leading-snug text-ink">
+        Episodes
+      </h2>
 
-      <div className="mt-14 border-t border-rule pt-10">
-        <h2 className="mb-8 font-serif text-lg leading-snug text-ink">
-          Episodes
-        </h2>
-
-        <ul className="space-y-12">
-          {episodes.map((ep) => {
-            const links = episodeLinks(ep);
-            return (
-              <li key={ep.number}>
-                <p className="mb-2 font-sans text-2xs tracking-eyebrow text-gold">
-                  EPISODE {ep.number}
-                </p>
-                <h3 className="mb-2 font-serif text-lg leading-snug text-ink">
+      <ul className="space-y-8">
+        {ordered.map((ep) => (
+          <li key={ep.number}>
+            <p className="mb-2 font-sans text-2xs tracking-eyebrow text-gold">
+              EPISODE {ep.number}
+            </p>
+            <h3 className="mb-2 font-serif text-lg leading-snug text-ink">
+              {ep.postSlug ? (
+                <Link
+                  href={`/blog/${ep.postSlug}`}
+                  className="transition-colors hover:text-gold"
+                >
                   {ep.title}
-                </h3>
-                <p className="mb-4 font-sans text-2xs text-ink-muted">
-                  {dateFormat.format(new Date(ep.datePublished))} ·{" "}
-                  {ep.duration}
-                </p>
-                <p className="mb-6 font-sans text-base leading-relaxed text-ink-soft">
-                  {ep.description}
-                </p>
-
-                {ep.highlights.length > 0 && (
-                  <ul className="mb-6 space-y-2 border-l-2 border-gold/40 pl-5">
-                    {ep.highlights.map((line) => (
-                      <li
-                        key={line}
-                        className="font-serif text-base italic leading-relaxed text-ink"
-                      >
-                        {line}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                <PlatformLinks
-                  platforms={links}
-                  fallback="none"
-                  className="mb-4"
-                />
-
-                {ep.postSlug && (
-                  <Link
-                    href={`/blog/${ep.postSlug}`}
-                    className="font-sans text-xs tracking-eyebrow text-gold transition-colors hover:text-ink"
-                  >
-                    READ THE EPISODE NOTES →
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-
-      <div className="mt-14 border-t border-rule pt-10">
-        <h2 className="mb-4 font-serif text-lg leading-snug text-ink">
-          Follow along
-        </h2>
-        <p className="mb-6 font-sans text-base leading-relaxed text-ink-soft">
-          New episodes are released as they are recorded. Subscribing on{" "}
-          <PlatformLinks variant="inline" fallback="text" /> is the surest way
-          not to miss one — and it genuinely helps more people find Papa&rsquo;s
-          stories.
-        </p>
-        <p className="font-sans text-base leading-relaxed text-ink-soft">
-          Hodos, where this podcast lives, is a free visual canvas for Bible
-          study — if an episode sends you back to Scripture,{" "}
-          <Link
-            href="/app"
-            className="text-gold underline decoration-gold/40 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink/40"
-          >
-            map the passage
-          </Link>{" "}
-          while it is fresh.
-        </p>
-      </div>
+                </Link>
+              ) : (
+                ep.title
+              )}
+            </h3>
+            <p className="mb-3 font-sans text-2xs text-ink-muted">
+              {dateFormat.format(new Date(ep.datePublished))} · {ep.duration}
+            </p>
+            {ep.postSlug && (
+              <Link
+                href={`/blog/${ep.postSlug}`}
+                className="font-sans text-xs tracking-eyebrow text-gold transition-colors hover:text-ink"
+              >
+                READ THE EPISODE NOTES →
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

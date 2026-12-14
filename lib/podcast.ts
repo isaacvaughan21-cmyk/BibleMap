@@ -18,11 +18,13 @@ export type PodcastPlatform = {
 
 export const SHOW_TITLE = "Wisdom with Papa Vaughan";
 
-export const SHOW_TAGLINE =
-  "Eighty-four years, a lifetime on the mission field, and the kind of wisdom that only comes from following God a step at a time.";
-
+/** The show blurb, as it reads on /podcast. */
 export const SHOW_DESCRIPTION =
-  "Isaac Vaughan interviews his grandfather, Roland Vaughan — a retired missionary and former Director of World Missions for the Church of God — about following God's call, hearing His voice, and a life of trusting Him one step at a time.";
+  "My grandfather has been the best example to me of what a true, deep relationship with Christ looks like. Papa Vaughan is an 84 year old retired missionary who spent his life’s work all over the world reaching those who did not know Jesus. Join me as we talk about the stories of his life, his encounters with Jesus, and his wisdom for the younger generation…";
+
+/** Short form, for meta descriptions and social cards (keep under ~160). */
+export const SHOW_TAGLINE =
+  "Papa Vaughan is an 84 year old retired missionary. Join me for the stories of his life, his encounters with Jesus, and his wisdom for the younger generation.";
 
 /**
  * Where to listen, in the order the links render. Empty strings are skipped
@@ -72,8 +74,6 @@ export type PodcastEpisode = {
   youtubeId?: string;
   /** Slug of the companion journal post, if there is one. */
   postSlug?: string;
-  /** A few lines worth pulling out as a teaser. */
-  highlights: string[];
 };
 
 export const episodes: PodcastEpisode[] = [
@@ -86,23 +86,8 @@ export const episodes: PodcastEpisode[] = [
     duration: "19 min",
     youtubeId: "lIZMYhZknYY",
     postSlug: "knowing-gods-will-missionary-grandfather",
-    highlights: [
-      "“God turned my greatest weakness into my greatest strength.”",
-      "“God is not going to send you where He can’t keep you.”",
-      "“Learn from everybody. Copy nobody.”",
-      "“If you follow Him, you will never regret it.”",
-    ],
   },
 ];
-
-/** Episode links, with show-level links filled in as the fallback. */
-export const episodeLinks = (episode: PodcastEpisode): PodcastPlatform[] => {
-  const perEpisode = episode.links ?? [];
-  return PLATFORMS.map((show) => {
-    const match = perEpisode.find((p) => p.name === show.name);
-    return match && match.url.trim().length > 0 ? match : show;
-  }).filter((p) => p.url.trim().length > 0);
-};
 
 /** Watch URL for an episode — its own YouTube link, or one built from the id. */
 export const youtubeWatchUrl = (episode: PodcastEpisode): string => {
