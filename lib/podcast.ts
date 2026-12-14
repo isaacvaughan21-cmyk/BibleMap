@@ -25,13 +25,24 @@ export const SHOW_DESCRIPTION =
   "Isaac Vaughan interviews his grandfather, Roland Vaughan — a retired missionary and former Director of World Missions for the Church of God — about following God's call, hearing His voice, and a life of trusting Him one step at a time.";
 
 /**
- * Where to listen. Fill these in with the real show URLs; empty strings are
- * skipped everywhere the links render.
+ * Where to listen, in the order the links render. Empty strings are skipped
+ * everywhere, so a platform the show is not on yet costs nothing.
+ *
+ * NOTE: Apple is the show page, but YouTube and Spotify are Episode 1's own
+ * links — the show has no second episode yet. When episode 2 ships, swap
+ * these two for the channel / show URLs and move the episode-specific ones
+ * into that episode's `links` below.
  */
 export const PLATFORMS: PodcastPlatform[] = [
-  { name: "Spotify", url: "" },
-  { name: "YouTube", url: "" },
-  { name: "Apple Podcasts", url: "" },
+  { name: "YouTube", url: "https://www.youtube.com/watch?v=lIZMYhZknYY" },
+  {
+    name: "Spotify",
+    url: "https://open.spotify.com/episode/7xWZZ4SChYULgUWYXRpook",
+  },
+  {
+    name: "Apple Podcasts",
+    url: "https://podcasts.apple.com/us/podcast/wisdom-with-papa-vaughan/id6842423963",
+  },
 ];
 
 /** Platforms that actually have a link yet. */
@@ -73,7 +84,7 @@ export const episodes: PodcastEpisode[] = [
       "Papa Vaughan on the call he fought as a bashful farm kid, the day he finally said yes, and what it means to follow God one step at a time when you cannot see the bigger picture.",
     datePublished: "2026-12-13",
     duration: "19 min",
-    youtubeId: "",
+    youtubeId: "lIZMYhZknYY",
     postSlug: "knowing-gods-will-missionary-grandfather",
     highlights: [
       "“God turned my greatest weakness into my greatest strength.”",
