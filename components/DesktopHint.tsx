@@ -36,7 +36,7 @@ export default function DesktopHint() {
     <div
       role="note"
       // Sits just under the fixed 64px nav; mobile only.
-      className="fixed inset-x-0 top-16 z-40 flex items-center justify-center gap-3 border-b border-gold/20 bg-parchment-2/90 px-gutter py-2 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 top-16 z-40 flex items-center justify-center gap-3 border-b border-rule bg-parchment-2 px-gutter py-2 md:hidden"
     >
       <span
         aria-hidden="true"

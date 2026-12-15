@@ -16,12 +16,15 @@ export default function YouTubeEmbed({
   episode: episodeNumber,
   title,
   className = "",
+  bare = false,
 }: {
   /** Episode number, matching lib/podcast.ts. */
   episode: number;
   /** Accessible name for the player iframe. */
   title?: string;
   className?: string;
+  /** Just the player: no outer margin and no caption (e.g. on a dark band). */
+  bare?: boolean;
 }) {
   const episode = episodes.find((e) => e.number === episodeNumber);
   const id = episode?.youtubeId?.trim();
@@ -33,8 +36,12 @@ export default function YouTubeEmbed({
     `Wisdom with Papa Vaughan — Episode ${episode.number}: ${episode.title}`;
 
   return (
-    <figure className={`my-10 ${className}`}>
-      <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-rule bg-parchment-2 shadow-md shadow-ink/5">
+    <figure className={`${bare ? "" : "my-10"} ${className}`}>
+      <div
+        className={`relative aspect-video w-full overflow-hidden rounded-lg bg-parchment-2 ${
+          bare ? "" : "border border-rule shadow-md shadow-ink/5"
+        }`}
+      >
         <iframe
           className="absolute inset-0 h-full w-full"
           src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`}
@@ -45,17 +52,19 @@ export default function YouTubeEmbed({
           allowFullScreen
         />
       </div>
-      <figcaption className="mt-3 text-center font-sans text-2xs text-ink-muted">
-        Episode {episode.number} of Wisdom with Papa Vaughan ·{" "}
-        <a
-          href={youtubeWatchUrl(episode)}
-          target="_blank"
-          rel="noopener"
-          className="text-gold transition-colors hover:text-ink"
-        >
-          watch on YouTube
-        </a>
-      </figcaption>
+      {!bare && (
+        <figcaption className="mt-3 text-center font-sans text-2xs text-ink-muted">
+          Episode {episode.number} of Wisdom with Papa Vaughan ·{" "}
+          <a
+            href={youtubeWatchUrl(episode)}
+            target="_blank"
+            rel="noopener"
+            className="text-gold transition-colors hover:text-ink"
+          >
+            watch on YouTube
+          </a>
+        </figcaption>
+      )}
     </figure>
   );
 }

@@ -19,6 +19,7 @@ const config: Config = {
         parchment: {
           DEFAULT: "var(--parchment)",
           2: "var(--parchment-2)",
+          3: "var(--parchment-3)",
         },
         ink: {
           DEFAULT: "var(--ink)",

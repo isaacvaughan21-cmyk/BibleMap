@@ -1,9 +1,8 @@
 /**
  * Shared easing curves for the dive-into-a-bubble motion.
  *
- * The canvas dive (components/canvas/Canvas.tsx) and the landing demos
- * (ScrollDemo, LandingCanvas) all use these so the zoom-through feels
- * identical everywhere: a fall that accelerates, then a long soft landing.
+ * The canvas dive (components/canvas/Canvas.tsx) uses these so the
+ * zoom-through feels like a fall that accelerates, then a long soft landing.
  */
 
 /** Fall in with gathering speed. */

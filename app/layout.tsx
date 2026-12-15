@@ -24,11 +24,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Hodos — The way, the path. An infinite mind map for Bible study.",
   description:
-    "Capture every question, connect every insight, and walk deeper into scripture. Hodos is an infinite zoomable mind map for Bible study. Now in open beta — try it free.",
+    "Walk deeper into the Word. Hodos is an infinite, zoomable mind map for Bible study — and Wisdom with Papa Vaughan, a podcast with an 84-year-old retired missionary.",
   openGraph: {
     title: "Hodos — The way, the path.",
     description:
-      "An infinite, zoomable mind map for Bible study. Now in open beta — try it free.",
+      "A Bible map for your own study, and a podcast of wisdom from a lifetime spent following Jesus.",
     url: SITE_URL,
     siteName: "Hodos",
     type: "website",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Hodos — The way, the path.",
     description:
-      "An infinite, zoomable mind map for Bible study. Now in open beta — try it free.",
+      "A Bible map for your own study, and a podcast of wisdom from a lifetime spent following Jesus.",
   },
   robots: { index: true, follow: true },
   verification: { google: "o0RM_IdEm0awhlV70zZXoXhO81K1SyVPCFJYHvfwKuo" },

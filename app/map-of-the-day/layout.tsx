@@ -49,7 +49,7 @@ export default function MapOfTheDayLayout({
               rel="noopener"
               className="rounded-full bg-gold px-4 py-2 font-sans text-2xs font-medium tracking-eyebrow text-parchment shadow-md shadow-gold/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-ink hover:shadow-lg hover:shadow-ink/15"
             >
-              TRY IT FREE
+              TRY NOW
             </a>
           </div>
         </nav>

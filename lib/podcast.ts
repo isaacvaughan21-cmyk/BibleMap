@@ -47,6 +47,18 @@ export const PLATFORMS: PodcastPlatform[] = [
   },
 ];
 
+/**
+ * Where the show posts clips. Same shape as PLATFORMS, same empty-string rule.
+ */
+export const SOCIALS: PodcastPlatform[] = [
+  { name: "TikTok", url: "https://www.tiktok.com/@hodospodcast" },
+  { name: "Instagram", url: "https://www.instagram.com/hodospodcast/" },
+];
+
+/** Social accounts that actually have a link yet. */
+export const availableSocials = (): PodcastPlatform[] =>
+  SOCIALS.filter((p) => p.url.trim().length > 0);
+
 /** Platforms that actually have a link yet. */
 export const availablePlatforms = (): PodcastPlatform[] =>
   PLATFORMS.filter((p) => p.url.trim().length > 0);
@@ -91,6 +103,13 @@ export const episodes: PodcastEpisode[] = [
     postSlug: "knowing-gods-will-missionary-grandfather",
   },
 ];
+
+/** The newest episode (highest number). */
+export const latestEpisode = (): PodcastEpisode | undefined =>
+  episodes.reduce<PodcastEpisode | undefined>(
+    (latest, ep) => (!latest || ep.number > latest.number ? ep : latest),
+    undefined,
+  );
 
 /** Watch URL for an episode — its own YouTube link, or one built from the id. */
 export const youtubeWatchUrl = (episode: PodcastEpisode): string => {

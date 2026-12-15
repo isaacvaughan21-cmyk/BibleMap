@@ -19,7 +19,7 @@ function SubmitButton() {
         "Joining…"
       ) : (
         <>
-          Join the Waitlist{" "}
+          Join{" "}
           <span
             aria-hidden="true"
             className="inline-block transition-transform duration-300 group-hover:translate-x-1"
@@ -54,7 +54,7 @@ export default function WaitlistForm() {
     const message =
       state.status === "duplicate"
         ? "You're already on the list."
-        : "You're on the list. We'll be in touch.";
+        : "You're on the list. Thanks for joining.";
     return (
       <div
         role="status"
@@ -100,18 +100,18 @@ export default function WaitlistForm() {
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <label htmlFor="waitlist-email" className="sr-only">
+          <label htmlFor="email-list-email" className="sr-only">
             Email address
           </label>
           <input
-            id="waitlist-email"
+            id="email-list-email"
             name="email"
             type="email"
             autoComplete="email"
             required
             placeholder="you@example.com"
             aria-invalid={errorMessage ? "true" : undefined}
-            aria-describedby={errorMessage ? "waitlist-error" : undefined}
+            aria-describedby={errorMessage ? "email-list-error" : undefined}
             className="w-full border-0 border-b border-ink-muted/40 bg-transparent px-1 py-2 font-sans text-base text-ink placeholder:text-ink-muted/60 focus:border-gold focus:outline-none focus:ring-0"
           />
         </div>
@@ -120,7 +120,7 @@ export default function WaitlistForm() {
 
       {errorMessage && (
         <p
-          id="waitlist-error"
+          id="email-list-error"
           role="alert"
           className="mt-3 font-sans text-xs text-gold"
         >
@@ -129,7 +129,7 @@ export default function WaitlistForm() {
       )}
 
       <p className="mt-5 text-center font-sans text-2xs text-ink-muted">
-        No spam. One email when we launch.
+        No spam. Unsubscribe anytime.
       </p>
     </form>
   );

@@ -9,6 +9,7 @@
 :root {
   --parchment: #f4efe6; /* page bg */
   --parchment-2: #efe9dc; /* alt bg for problem section */
+  --parchment-3: #e8dfcc; /* deeper sand — the podcast half of the landing page */
   --ink: #16202b; /* headings, primary text */
   --ink-soft: #2c3744; /* body */
   --ink-muted: #5b6675; /* secondary copy */
@@ -155,10 +156,10 @@
     );
   }
 
-  /* Landing mini-canvas: never trap page scrolling on touch. React Flow's
-     stylesheet (and d3-drag inline styles) set touch-action: none — the
-     !important + higher specificity restores vertical swipes to the page,
-     while horizontal drags still pan the demo. */
+  /* Read-only mini-canvases (the Map of the Day viewer): never trap page
+     scrolling on touch. React Flow's stylesheet (and d3-drag inline styles)
+     set touch-action: none — the !important + higher specificity restores
+     vertical swipes to the page, while horizontal drags still pan. */
   .landing-flow .react-flow__pane,
   .landing-flow .react-flow__node {
     touch-action: pan-y !important;
