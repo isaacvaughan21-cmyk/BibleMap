@@ -185,8 +185,8 @@ const STEPS: Step[] = [
     title: "One quiet menu holds the rest.",
     body: (
       <>
-        The <B>Map of the Day</B>, your <B>Library</B> of studies, themes,
-        translations, sharing — it all lives behind the ···.
+        Your <B>Library</B> of studies, themes, translations, sharing — it all
+        lives behind the ···.
       </>
     ),
     target: "menu",

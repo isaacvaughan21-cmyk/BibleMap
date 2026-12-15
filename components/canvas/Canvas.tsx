@@ -46,7 +46,6 @@ import HelpOverlay from "./HelpOverlay";
 import ImportDialog from "./ImportDialog";
 import ShareCardDialog from "./ShareCardDialog";
 import Library from "./Library";
-import DailyMapModal from "./DailyMapModal";
 import StreakBadge from "./StreakBadge";
 import VersePicker from "./VersePicker";
 import WelcomeGate from "./WelcomeGate";
@@ -172,7 +171,6 @@ function CanvasInner() {
   const [askOpen, setAskOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [dailyOpen, setDailyOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackDraft, setFeedbackDraft] = useState<string | undefined>();
@@ -297,7 +295,6 @@ function CanvasInner() {
       return (
         !paletteOpen &&
         !helpOpen &&
-        !dailyOpen &&
         !importPending &&
         !menu &&
         !picker &&
@@ -549,7 +546,6 @@ function CanvasInner() {
         onShareImage={() => setShareOpen(true)}
         onCompileNotes={compileNotes}
         onImportFile={handleImportFile}
-        onDailyMap={() => setDailyOpen(true)}
         onHelp={() => setHelpOpen(true)}
         onRequestVersion={() => {
           setFeedbackDraft(
@@ -699,14 +695,6 @@ function CanvasInner() {
       <HelpOverlay open={helpOpen} onClose={() => setHelpOpen(false)} />
       <ShareCardDialog open={shareOpen} onClose={() => setShareOpen(false)} />
 
-      <DailyMapModal
-        open={dailyOpen}
-        onClose={() => setDailyOpen(false)}
-        onSaved={(title) =>
-          setToast({ text: `Saved “${title}” to your canvases.` })
-        }
-      />
-
       {importPending && (
         <ImportDialog
           data={importPending}
@@ -748,7 +736,6 @@ function CanvasInner() {
             !!importPending ||
             paletteOpen ||
             helpOpen ||
-            dailyOpen ||
             shareOpen ||
             feedbackOpen
           }

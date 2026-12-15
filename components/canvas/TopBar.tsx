@@ -24,7 +24,6 @@ type TopBarProps = {
   onShareImage: () => void;
   onCompileNotes: () => void;
   onImportFile: (file: File) => void;
-  onDailyMap: () => void;
   onHelp: () => void;
   onRequestVersion: () => void;
 };
@@ -41,7 +40,6 @@ export default function TopBar({
   onShareImage,
   onCompileNotes,
   onImportFile,
-  onDailyMap,
   onHelp,
   onRequestVersion,
 }: TopBarProps) {
@@ -166,7 +164,6 @@ export default function TopBar({
             onShareImage={onShareImage}
             onCompileNotes={onCompileNotes}
             onImportFile={onImportFile}
-            onDailyMap={onDailyMap}
             onHelp={onHelp}
             onRequestVersion={onRequestVersion}
           />
@@ -182,7 +179,6 @@ function OverflowMenu({
   onShareImage,
   onCompileNotes,
   onImportFile,
-  onDailyMap,
   onHelp,
   onRequestVersion,
 }: {
@@ -190,7 +186,6 @@ function OverflowMenu({
   onShareImage: () => void;
   onCompileNotes: () => void;
   onImportFile: (file: File) => void;
-  onDailyMap: () => void;
   onHelp: () => void;
   onRequestVersion: () => void;
 }) {
@@ -270,21 +265,6 @@ function OverflowMenu({
             aria-label="Map options"
             className="absolute right-0 top-10 z-50 max-h-[calc(100dvh-5rem)] w-56 animate-fade-up overflow-y-auto overscroll-contain rounded-xl border border-rule bg-parchment py-1.5 shadow-xl shadow-ink/10"
           >
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                onDailyMap();
-                setOpen(false);
-              }}
-              className="flex w-full items-center gap-2 px-4 py-2 text-left font-sans text-xs text-ink-soft transition-colors hover:bg-parchment-2 hover:text-ink"
-            >
-              <span aria-hidden="true" className="text-gold">
-                ✦
-              </span>
-              Map of the Day
-            </button>
-            <div className="mx-4 my-1.5 h-px bg-rule/70" aria-hidden="true" />
             {/* Shelving, searching, and sorting all live in the Library now —
                 a menu strip was never the place to organise a year of study. */}
             <button

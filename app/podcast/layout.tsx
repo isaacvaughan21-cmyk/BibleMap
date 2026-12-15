@@ -2,8 +2,8 @@ import Link from "next/link";
 import Footer from "@/components/Footer";
 
 /**
- * Podcast chrome — same quiet nav + shared Footer as the Journal and
- * Map of the Day. The page sets its own metadata; this only adds structure.
+ * Podcast chrome — same quiet nav + shared Footer as the Journal. The
+ * page sets its own metadata; this only adds structure.
  */
 export default function PodcastLayout({
   children,

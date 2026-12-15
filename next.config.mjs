@@ -6,6 +6,13 @@ const nextConfig = {
   reactStrictMode: true,
   // Blog posts are authored as .mdx pages under app/blog/.
   pageExtensions: ["ts", "tsx", "md", "mdx"],
+  // Map of the Day was retired; send old shared links home instead of a 404.
+  async redirects() {
+    return [
+      { source: "/map-of-the-day", destination: "/", permanent: true },
+      { source: "/map-of-the-day/:id", destination: "/", permanent: true },
+    ];
+  },
   // The Ask-Scripture server action reads the retrieval index and the corpus
   // off the filesystem at runtime. Next's tracer can't follow those dynamic
   // `fs` paths, so include them explicitly or the function 404s the files in
@@ -13,11 +20,6 @@ const nextConfig = {
   experimental: {
     outputFileTracingIncludes: {
       "/app": ["./data/qa-index/**", "./public/bible/**"],
-      // The Map-of-the-Day pages read the committed daily maps off the
-      // filesystem (lib/daily-map-server). Trace them into the Lambda so they
-      // don't 404 in production.
-      "/map-of-the-day": ["./public/daily-maps/**"],
-      "/map-of-the-day/[id]": ["./public/daily-maps/**"],
     },
   },
 };

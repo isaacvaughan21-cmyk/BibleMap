@@ -39,8 +39,8 @@ export default function CloudSync() {
     const id = user.id;
     void pullCloud(id)
       .then(async (changed) => {
-        // A canvas the reader just chose to open (e.g. Map of the Day, saved
-        // via SaveToCanvasButton) must survive the pull. pullCloud overwrites
+        // A canvas the reader just chose to open (stashed in
+        // sessionStorage before a navigation into /app) must survive the pull. pullCloud overwrites
         // activeCanvas with the cloud snapshot's value, so restore the intent
         // BEFORE rehydrating — otherwise the store flashes to another canvas.
         let pending: string | null = null;
