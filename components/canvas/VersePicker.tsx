@@ -11,6 +11,7 @@ import {
   parseRef,
   type ParsedRef,
 } from "@/lib/bible";
+import { readRecentChapter, rememberChapter } from "@/lib/recent-chapter";
 import { useCanvasStore } from "@/lib/store/canvas-store";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import { VersionCredit } from "./VersionCredit";
@@ -41,6 +42,7 @@ export default function VersePicker({
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(panelRef, true);
   const [query, setQuery] = useState("");
+  const [recent] = useState(readRecentChapter);
   const [book, setBook] = useState<BibleBook | null>(null);
   const [chapter, setChapter] = useState<number | null>(null);
   const [verses, setVerses] = useState<string[] | null>(null);
@@ -104,6 +106,7 @@ export default function VersePicker({
     try {
       const { text } = await getVerseByParsed(ref, bibleVersion);
       deliver({ verseRef: formatRef(ref), verseText: text });
+      rememberChapter(ref.book, ref.chapter);
       onClose();
     } catch {
       setLoadState("error");
@@ -129,6 +132,7 @@ export default function VersePicker({
       const end: ParsedRef = { book: bk, chapter: ch, verse: b };
       const text = await getPassageText(start, end, bibleVersion);
       deliver({ verseRef: formatRange({ start, end }), verseText: text });
+      rememberChapter(bk, ch);
       onClose();
     } catch {
       setLoadState("error");
@@ -240,6 +244,28 @@ export default function VersePicker({
         <div className="max-h-[48vh] overflow-y-auto px-5 pb-5 pt-3">
           {!book && (
             <>
+              {recent && (
+                <div className="mb-4">
+                  <p className="mb-2 font-sans text-2xs tracking-eyebrow text-ink-muted">
+                    MOST RECENT
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBook(recent.book);
+                      setChapter(recent.chapter);
+                    }}
+                    className="flex w-full items-baseline gap-2 rounded-lg border border-gold bg-parchment px-2.5 py-1.5 text-left transition-colors hover:bg-parchment-2"
+                  >
+                    <span className="w-8 shrink-0 font-mono text-[10px] uppercase tracking-wide text-gold">
+                      {recent.book.code}
+                    </span>
+                    <span className="min-w-0 truncate font-serif text-sm text-ink">
+                      {recent.book.name} {recent.chapter}
+                    </span>
+                  </button>
+                </div>
+              )}
               <BookGrid
                 label="OLD TESTAMENT"
                 books={BOOKS.filter((b) => b.testament === "OT")}

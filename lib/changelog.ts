@@ -18,6 +18,15 @@ export type Release = {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "0.15.0",
+    date: "2026-12-15",
+    title: "Back to your chapter",
+    changes: [
+      "Adding another verse from the same passage is quicker: the verse picker now keeps the last chapter you added from at the very top, one click from its verses.",
+      "One less button on the canvas. Send feedback now lives only in the top bar, and its note opens right beneath it.",
+    ],
+  },
+  {
     version: "0.14.1",
     date: "2026-08-06",
     title: "A shelf your group shares",

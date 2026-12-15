@@ -570,7 +570,7 @@ function CanvasInner() {
       <FeedbackWidget
         open={feedbackOpen}
         onOpenChange={setFeedbackOpen}
-        railOpen={railOpen}
+        railOpen={railOpen || askOpen}
         initialMessage={feedbackDraft}
       />
 
