@@ -46,6 +46,12 @@ import {
 import { parseImport } from "@/lib/map-io";
 import { DEFAULT_VERSION } from "@/lib/versions";
 import { DEFAULT_THEME } from "@/lib/themes";
+import {
+  isFullyStyled,
+  styleAll,
+  type TextMark,
+  type TextStyle,
+} from "@/lib/text-marks";
 import { uuidv7 } from "@/lib/uuid";
 import {
   advanceStreak,
@@ -61,6 +67,8 @@ import type {
   HodosEdge,
   HodosNode,
   NodeKind,
+  NoteNodeType,
+  QuestionNodeType,
   VerseNodeData,
 } from "@/lib/types";
 
@@ -147,6 +155,22 @@ export interface CanvasStore {
   setTourActive(v: boolean): void;
   /** Clone a bubble (offset, selected). Returns the new id, or null. */
   duplicateNode(id: string): string | null;
+  /**
+   * Place copies of bubbles, with the lines between them, under fresh ids and
+   * leave them selected. One undo step. `via` names the gesture for analytics.
+   */
+  insertCopies(
+    nodes: HodosNode[],
+    edges: HodosEdge[],
+    via: "paste" | "duplicate",
+  ): void;
+  /** Remove bubbles and every line touching them, as one undo step. */
+  removeNodes(ids: string[]): void;
+  /**
+   * Toggle a text style across the selected notes and questions — on unless
+   * all of them already have it. Returns how many bubbles it applied to.
+   */
+  toggleTextStyle(style: TextStyle): number;
   /**
    * Create a populated bubble from the notes view. With a `parentId` it's
    * joined under that bubble by a manual edge (mirroring "a point under a
@@ -537,6 +561,7 @@ function toDbNode(n: HodosNode, now: number): DbNode {
   const isDef = n.type === "definition";
   const data = n.data as VerseNodeData & {
     content?: string;
+    marks?: TextMark[];
     definition?: string;
   };
   return {
@@ -544,6 +569,7 @@ function toDbNode(n: HodosNode, now: number): DbNode {
     mapId: mapIdById.get(n.id) ?? activeMapId,
     type: n.type as NodeKind,
     content: isVerse ? "" : (data.content ?? ""),
+    marks: !isVerse && data.marks?.length ? data.marks : undefined,
     verseRef: isVerse ? data.verseRef : undefined,
     verseText: isVerse ? data.verseText : undefined,
     highlights: isVerse ? data.highlights : undefined,
@@ -606,7 +632,10 @@ function fromDbNode(r: DbNode): HodosNode {
     id: r.id,
     type: r.type,
     position: r.position,
-    data: { content: r.content },
+    data: {
+      content: r.content,
+      ...(r.marks?.length ? { marks: r.marks } : {}),
+    },
   } as HodosNode;
 }
 
@@ -1687,7 +1716,16 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => {
               data: { verseRef: "", verseText: text },
             } as HodosNode;
           }
-          return { ...base, type: to, data: { content: text } } as HodosNode;
+          // Formatting survives note ↔ question; a defined word carries none.
+          const marks =
+            to !== "definition" && (n.type === "note" || n.type === "question")
+              ? n.data.marks
+              : undefined;
+          return {
+            ...base,
+            type: to,
+            data: { content: text, ...(marks ? { marks } : {}) },
+          } as HodosNode;
         }),
       });
       markNodeDirty(id);
@@ -1874,6 +1912,111 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => {
       return newId;
     },
 
+    insertCopies(nodes, edges, via) {
+      if (!nodes.length) return;
+      pushHistory();
+      const now = Date.now();
+      const newIds = new Map(nodes.map((n) => [n.id, uuidv7()]));
+      const copies = nodes.map(
+        (n) =>
+          ({
+            id: newIds.get(n.id)!,
+            type: n.type,
+            position: { ...n.position },
+            data: { ...n.data },
+            selected: true,
+          }) as HodosNode,
+      );
+      const lines: HodosEdge[] = edges
+        .filter((e) => newIds.has(e.source) && newIds.has(e.target))
+        .map((e) => ({
+          id: uuidv7(),
+          source: newIds.get(e.source)!,
+          target: newIds.get(e.target)!,
+          type: e.type,
+        }));
+      for (const c of [...copies, ...lines]) createdAtById.set(c.id, now);
+      set({
+        nodes: [
+          ...get().nodes.map((n) =>
+            n.selected ? { ...n, selected: false } : n,
+          ),
+          ...copies,
+        ],
+        edges: [
+          ...get().edges.map((e) =>
+            e.selected ? { ...e, selected: false } : e,
+          ),
+          ...lines,
+        ],
+      });
+      copies.forEach((n) => markNodeDirty(n.id));
+      lines.forEach((e) => dirtyEdgeIds.add(e.id));
+      scheduleFlush();
+      maybeAutoName(copies[0]);
+      noteBubblePlaced();
+      copies.forEach((n) =>
+        track("bubble_created", { type: n.type as string, via }),
+      );
+    },
+
+    removeNodes(ids) {
+      const gone = new Set(ids);
+      if (!get().nodes.some((n) => gone.has(n.id))) return;
+      pushHistory();
+      const lines = get().edges.filter(
+        (e) => gone.has(e.source) || gone.has(e.target),
+      );
+      for (const id of gone) {
+        deletedNodeIds.add(id);
+        dirtyNodeIds.delete(id);
+      }
+      for (const e of lines) {
+        deletedEdgeIds.add(e.id);
+        dirtyEdgeIds.delete(e.id);
+      }
+      set({
+        nodes: get().nodes.filter((n) => !gone.has(n.id)),
+        edges: get().edges.filter((e) => !lines.includes(e)),
+      });
+      scheduleFlush();
+    },
+
+    toggleTextStyle(style) {
+      const { nodes, remoteLocks } = get();
+      const targets = nodes.filter(
+        (n): n is NoteNodeType | QuestionNodeType =>
+          !!n.selected &&
+          (n.type === "note" || n.type === "question") &&
+          !!n.data.content &&
+          // A bubble someone else is typing in is theirs until they finish.
+          !(
+            remoteLocks[n.id] && remoteLocks[n.id].userId !== sessionMe?.userId
+          ),
+      );
+      if (!targets.length) return 0;
+      pushHistory();
+      const on = !targets.every((n) =>
+        isFullyStyled(n.data.content, n.data.marks, style),
+      );
+      const ids = new Set(targets.map((n) => n.id));
+      set({
+        nodes: nodes.map((n) =>
+          ids.has(n.id) && (n.type === "note" || n.type === "question")
+            ? ({
+                ...n,
+                data: {
+                  ...n.data,
+                  marks: styleAll(n.data.content, n.data.marks, style, on),
+                },
+              } as HodosNode)
+            : n,
+        ),
+      });
+      ids.forEach((id) => markNodeDirty(id));
+      return targets.length;
+    },
+
     addNoteNode({ type, data, parentId }) {
       pushHistory();
       const ns = get().nodes;
@@ -2036,6 +2179,7 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => {
                 ...anchorBase,
                 type: node.type,
                 content: node.data.content,
+                marks: node.type === "definition" ? undefined : node.data.marks,
               };
         await repo.upsertNodes([anchor]);
         await repo.setMeta(`anchor:${childMapId}`, anchor.id);

@@ -1,5 +1,6 @@
 import type { HodosEdge, HodosNode, NodeKind } from "@/lib/types";
 import { getHighlighter, type BubbleTheme } from "@/lib/themes";
+import type { TextMark } from "@/lib/text-marks";
 import {
   alpha,
   drawRunLine,
@@ -13,9 +14,12 @@ import {
   toRuns,
   trackedWidth,
   withBubbleShadow,
+  wrapFormatted,
   wrapRuns,
   wrapText,
   type Fonts,
+  type FontSpec,
+  type NodePaint,
 } from "./paint";
 
 /**
@@ -45,7 +49,31 @@ type Opts = {
   theme: BubbleTheme;
   detail: Detail;
   isPrimary: boolean;
+  /**
+   * The map is scenery behind larger type: firm up its outlines and hush its
+   * words, so it reads as a map without competing as text.
+   */
+  backdrop?: boolean;
+  /** Outline only — a pale fill would swallow light type set over it. */
+  hollow?: boolean;
 };
+
+const BACKDROP_TEXT_ALPHA = 0.28;
+
+/** Outline a bubble — drawn in its accent, and heavier, on a backdrop. */
+function strokeBubble(
+  c: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  r: number,
+  p: NodePaint,
+  backdrop: boolean | undefined,
+): void {
+  c.strokeStyle = backdrop ? alpha(p.accent, 0.7) : p.rule;
+  c.lineWidth = backdrop ? 1.75 : 1;
+  roundRect(c, 0.5, 0.5, w - 1, h - 1, r);
+  c.stroke();
+}
 
 /* Metrics lifted from the node components' Tailwind classes. */
 const SERIF_BASE = 16; // text-base
@@ -63,11 +91,11 @@ export function layoutBubble(
 ): BubbleLayout {
   switch (node.type) {
     case "question":
-      return layoutQuestion(ctx, node.data.content, opts);
+      return layoutQuestion(ctx, node.data, opts);
     case "verse":
       return layoutVerse(ctx, node.data, opts);
     case "note":
-      return layoutNote(ctx, node.data.content, opts);
+      return layoutNote(ctx, node.data, opts);
     default:
       return layoutDefinition(ctx, node.data, opts);
   }
@@ -98,11 +126,11 @@ function paintPrimaryGlow(
 
 function layoutQuestion(
   ctx: CanvasRenderingContext2D,
-  content: string,
-  { fonts, theme, detail, isPrimary }: Opts,
+  { content, marks }: { content: string; marks?: TextMark[] },
+  { fonts, theme, detail, isPrimary, backdrop, hollow }: Opts,
 ): BubbleLayout {
   const p = nodePaint(theme, "question");
-  const textFont = font({ family: fonts.serif, size: SERIF_BASE });
+  const spec: FontSpec = { family: fonts.serif, size: SERIF_BASE };
   const glyph = 28;
   const padL = 12;
   const padR = 24;
@@ -112,13 +140,15 @@ function layoutQuestion(
     (detail === "compact" ? 260 : 320) - padL - glyph - gap - padR - 2;
   const lh = SERIF_BASE * LH_SNUG;
 
-  ctx.font = textFont;
-  const text = content || "A question";
-  const lines = wrapText(ctx, text, maxText, detail === "compact" ? 2 : 6);
-  const textW = Math.min(
+  const lines = wrapFormatted(
+    ctx,
+    content || "A question",
+    marks,
+    spec,
     maxText,
-    Math.max(...lines.map((l) => ctx.measureText(l).width)),
+    detail === "compact" ? 2 : 6,
   );
+  const textW = Math.min(maxText, Math.max(...lines.map((l) => l.width)));
 
   const w = padL + glyph + gap + textW + padR + 2;
   const h = Math.max(glyph, lines.length * lh) + padY * 2 + 2;
@@ -130,14 +160,12 @@ function layoutQuestion(
     paint: (c) => {
       if (isPrimary) paintPrimaryGlow(c, w, h, r, p.accent);
       withBubbleShadow(c, () => {
-        c.fillStyle = p.surface;
+        c.fillStyle = hollow ? "transparent" : p.surface;
         roundRect(c, 0, 0, w, h, r);
         c.fill();
       });
-      c.strokeStyle = p.rule;
-      c.lineWidth = 1;
-      roundRect(c, 0.5, 0.5, w - 1, h - 1, r);
-      c.stroke();
+      strokeBubble(c, w, h, r, p, backdrop);
+      if (backdrop) c.globalAlpha = BACKDROP_TEXT_ALPHA;
 
       // ?-glyph in its tinted ring
       const gx = padL + 1 + glyph / 2;
@@ -157,11 +185,12 @@ function layoutQuestion(
       c.textAlign = "left";
       c.textBaseline = "alphabetic";
 
-      c.font = textFont;
-      c.fillStyle = content ? INK : alpha(INK_MUTED, 0.6);
+      c.font = font(spec);
+      const color = content ? INK : alpha(INK_MUTED, 0.6);
       const top = (h - lines.length * lh) / 2;
       lines.forEach((line, i) => {
-        c.fillText(line, padL + glyph + gap + 1, top + lh * (i + 0.75));
+        const x = padL + glyph + gap + 1;
+        drawRunLine(c, line, x, top + lh * (i + 0.75), SERIF_BASE, color);
       });
     },
   };
@@ -179,7 +208,7 @@ function layoutVerse(
     highlights?: string[];
     highlightColors?: Record<string, string>;
   },
-  { fonts, theme, detail, isPrimary }: Opts,
+  { fonts, theme, detail, isPrimary, backdrop, hollow }: Opts,
 ): BubbleLayout {
   const p = nodePaint(theme, "verse");
   const padX = 16;
@@ -226,14 +255,11 @@ function layoutVerse(
     paint: (c) => {
       if (isPrimary) paintPrimaryGlow(c, w, h, 12, p.accent);
       withBubbleShadow(c, () => {
-        c.fillStyle = p.surface;
+        c.fillStyle = hollow ? "transparent" : p.surface;
         roundRect(c, 0, 0, w, h, 12);
         c.fill();
       });
-      c.strokeStyle = p.rule;
-      c.lineWidth = 1;
-      roundRect(c, 0.5, 0.5, w - 1, h - 1, 12);
-      c.stroke();
+      strokeBubble(c, w, h, 12, p, backdrop);
 
       // The signature gold left rule, clipped to the bubble's rounded corner.
       c.save();
@@ -243,6 +269,7 @@ function layoutVerse(
       c.fillRect(0, 0, leftRule, h);
       c.restore();
 
+      if (backdrop) c.globalAlpha = BACKDROP_TEXT_ALPHA;
       const x = leftRule + padX;
       c.font = font({ family: fonts.mono, size: refSize, weight: 500 });
       c.fillStyle = data.verseRef ? p.accent : alpha(p.accent, 0.5);
@@ -264,8 +291,8 @@ function layoutVerse(
 
 function layoutNote(
   ctx: CanvasRenderingContext2D,
-  content: string,
-  { fonts, theme, detail, isPrimary }: Opts,
+  { content, marks }: { content: string; marks?: TextMark[] },
+  { fonts, theme, detail, isPrimary, backdrop, hollow }: Opts,
 ): BubbleLayout {
   const p = nodePaint(theme, "note");
   const padX = 16;
@@ -273,17 +300,20 @@ function layoutNote(
   const maxInner = (detail === "compact" ? 200 : 240) - padX * 2 - 2;
   const lh = SERIF_SM * LH_RELAXED;
 
-  ctx.font = font({ family: fonts.serif, size: SERIF_SM, italic: true });
-  const lines = wrapText(
+  const spec: FontSpec = {
+    family: fonts.serif,
+    size: SERIF_SM,
+    italic: true,
+  };
+  const lines = wrapFormatted(
     ctx,
     content || "A thought of your own",
+    marks,
+    spec,
     maxInner,
     detail === "compact" ? 2 : 12,
   );
-  const textW = Math.min(
-    maxInner,
-    Math.max(...lines.map((l) => ctx.measureText(l).width)),
-  );
+  const textW = Math.min(maxInner, Math.max(...lines.map((l) => l.width)));
   const w = textW + padX * 2 + 2;
   const h = lines.length * lh + padY * 2 + 2;
 
@@ -294,14 +324,19 @@ function layoutNote(
       if (isPrimary) paintPrimaryGlow(c, w, h, 12, p.accent);
       withBubbleShadow(c, () => {
         // Notes sit on the alternate surface with no border — the quiet voice.
-        c.fillStyle = theme.byType ? p.surface : "#efe9dc";
+        const fill = theme.byType ? p.surface : "#efe9dc";
+        c.fillStyle = hollow ? "transparent" : fill;
         roundRect(c, 0, 0, w, h, 12);
         c.fill();
       });
-      c.font = font({ family: fonts.serif, size: SERIF_SM, italic: true });
-      c.fillStyle = content ? INK_SOFT : alpha(INK_MUTED, 0.6);
+      if (backdrop) {
+        strokeBubble(c, w, h, 12, p, backdrop);
+        c.globalAlpha = BACKDROP_TEXT_ALPHA;
+      }
+      c.font = font(spec);
+      const color = content ? INK_SOFT : alpha(INK_MUTED, 0.6);
       lines.forEach((line, i) => {
-        c.fillText(line, padX + 1, padY + lh * (i + 0.75));
+        drawRunLine(c, line, padX + 1, padY + lh * (i + 0.75), SERIF_SM, color);
       });
     },
   };
@@ -314,7 +349,7 @@ function layoutNote(
 function layoutDefinition(
   ctx: CanvasRenderingContext2D,
   data: { content: string; definition?: string },
-  { fonts, theme, detail, isPrimary }: Opts,
+  { fonts, theme, detail, isPrimary, backdrop, hollow }: Opts,
 ): BubbleLayout {
   const p = nodePaint(theme, "definition");
   const padX = 16;
@@ -359,14 +394,11 @@ function layoutDefinition(
     paint: (c) => {
       if (isPrimary) paintPrimaryGlow(c, w, h, 12, p.accent);
       withBubbleShadow(c, () => {
-        c.fillStyle = p.surface;
+        c.fillStyle = hollow ? "transparent" : p.surface;
         roundRect(c, 0, 0, w, h, 12);
         c.fill();
       });
-      c.strokeStyle = p.rule;
-      c.lineWidth = 1;
-      roundRect(c, 0.5, 0.5, w - 1, h - 1, 12);
-      c.stroke();
+      strokeBubble(c, w, h, 12, p, backdrop);
 
       c.save();
       roundRect(c, 0, 0, w, h, 12);
@@ -375,6 +407,7 @@ function layoutDefinition(
       c.fillRect(0, 0, leftRule, h);
       c.restore();
 
+      if (backdrop) c.globalAlpha = BACKDROP_TEXT_ALPHA;
       const x = leftRule + padX;
       c.font = font({ family: fonts.sans, size: labelSize });
       c.fillStyle = INK_MUTED;

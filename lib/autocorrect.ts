@@ -255,12 +255,18 @@ export function correctAtBoundary(
  * the final word (which never got a trailing space) is caught too. Conservative
  * by the same rules as {@link correctWord}.
  */
-export function correctText(text: string): string {
+export function correctText(
+  text: string,
+  /** Told of each replacement, so formatting can follow its words. */
+  onEdit?: (edit: { at: number; from: number; to: number }) => void,
+): string {
   let sawSentenceEnd = true; // start-of-text opens a sentence
-  return text.replace(/[A-Za-z'’]+|[^A-Za-z'’]+/g, (chunk) => {
+  return text.replace(/[A-Za-z'’]+|[^A-Za-z'’]+/g, (chunk, at: number) => {
     if (/^[A-Za-z]/.test(chunk)) {
       const fixed = correctWord(chunk, sawSentenceEnd);
       sawSentenceEnd = false;
+      if (fixed !== chunk)
+        onEdit?.({ at, from: chunk.length, to: fixed.length });
       return fixed;
     }
     // A run of non-word characters: does it close a sentence?

@@ -114,6 +114,19 @@
 /* Canvas (/app) — React Flow brand overrides. Token colors only.      */
 /* ------------------------------------------------------------------ */
 @layer components {
+  /* Bubble text editor — always at least a line tall, with a placeholder
+     that takes no space so the caret starts where the text will. */
+  .node-editor {
+    min-height: 1lh;
+  }
+  .node-editor[data-empty]::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: color-mix(in srgb, var(--ink-muted) 70%, transparent);
+    pointer-events: none;
+  }
+
   /* Shared bubble surface — soft shadow, calm transitions, gold halo
      when selected. Used by all three node presets. */
   .bubble {

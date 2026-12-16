@@ -6,6 +6,14 @@ import { ROOT_MAP_ID } from "@/lib/db/schema";
 
 const positionSchema = z.object({ x: z.number(), y: z.number() });
 
+export const markSchema = z.object({
+  start: z.number().int().nonnegative(),
+  end: z.number().int().nonnegative(),
+  bold: z.boolean().optional(),
+  italic: z.boolean().optional(),
+  underline: z.boolean().optional(),
+});
+
 // mapId is optional for backward-compatibility — pre-nesting exports default
 // every row to the root map.
 const nodeSchema = z.object({
@@ -13,6 +21,7 @@ const nodeSchema = z.object({
   mapId: z.string().default(ROOT_MAP_ID),
   type: z.enum(["question", "verse", "note", "definition"]),
   content: z.string().default(""),
+  marks: z.array(markSchema).optional(),
   verseRef: z.string().optional(),
   verseText: z.string().optional(),
   highlights: z.array(z.string()).optional(),

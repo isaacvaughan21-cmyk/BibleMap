@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
+import type { TextMark } from "@/lib/text-marks";
 import type { EdgeKind, NodeKind } from "@/lib/types";
 
 /**
@@ -19,6 +20,7 @@ export interface DbNode {
   mapId: string; // which map this bubble lives on (ROOT_MAP_ID for the top)
   type: NodeKind;
   content: string;
+  marks?: TextMark[]; // bold / italic / underline ranges over content
   verseRef?: string; // 'JHN 3:16' osis-like
   verseText?: string; // denormalized for offline
   highlights?: string[]; // verbatim phrases the reader marked within verseText

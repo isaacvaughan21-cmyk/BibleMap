@@ -3,6 +3,7 @@ import type { QuestionNodeType } from "@/lib/types";
 import { useCanvasStore, usePrimaryNodeId } from "@/lib/store/canvas-store";
 import NodeHandles from "./NodeHandles";
 import NodeEditor from "./NodeEditor";
+import FormattedText from "./FormattedText";
 import NestBadge from "./NestBadge";
 import PrimaryBadge from "./PrimaryBadge";
 import EditLockBadge from "./EditLockBadge";
@@ -38,16 +39,19 @@ export default function QuestionNode({
         {editing ? (
           <NodeEditor
             value={data.content}
+            marks={data.marks}
             placeholder="What are you wondering?"
             className="w-52 font-serif text-base leading-snug text-ink"
-            onCommit={(v) => {
-              updateNodeData(id, { content: v });
+            onCommit={(v, marks) => {
+              updateNodeData(id, { content: v, marks });
               setEditing(null);
             }}
           />
         ) : (
           <p className="font-serif text-base leading-snug text-ink">
-            {data.content || (
+            {data.content ? (
+              <FormattedText text={data.content} marks={data.marks} />
+            ) : (
               <span className="text-ink-muted/60">New question</span>
             )}
           </p>

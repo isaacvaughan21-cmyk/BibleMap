@@ -6,6 +6,7 @@ import { getTheme } from "@/lib/themes";
 import type { VerseNodeType } from "@/lib/types";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import { SHARE_FORMATS } from "@/lib/share/formats";
+import { INK, isLight } from "@/lib/share/paint";
 import {
   defaultQuestionNodeId,
   pickVerseNodeId,
@@ -21,6 +22,16 @@ import {
 } from "@/lib/share/render-card";
 import { createZip, uniqueName } from "@/lib/share/zip";
 import type { HodosNode } from "@/lib/types";
+
+/** Ready-made text colours; any other comes from the custom picker. */
+const TEXT_COLORS = [
+  { name: "Ink", hex: INK },
+  { name: "White", hex: "#ffffff" },
+  { name: "Bronze", hex: "#7a5518" },
+  { name: "Navy", hex: "#1f3a68" },
+  { name: "Forest", hex: "#25503a" },
+  { name: "Wine", hex: "#742a35" },
+];
 
 /**
  * "Share as image" — compose the study into cards built for a feed.
@@ -54,6 +65,8 @@ export default function ShareCardDialog({
   const version = useCanvasStore((s) => s.bibleVersion);
 
   const [background, setBackground] = useState<ShareBackground>("plain");
+  const [transparent, setTransparent] = useState(false);
+  const [textColor, setTextColor] = useState<string>(INK);
   const [formatIds, setFormatIds] = useState<string[]>([SHARE_FORMATS[0].id]);
   const [verseIds, setVerseIds] = useState<string[]>([]);
   const [questionId, setQuestionId] = useState<string | null>(null);
@@ -151,6 +164,8 @@ export default function ShareCardDialog({
       for (const format of formats) {
         out.push({
           background,
+          transparent,
+          textColor,
           format,
           title: mapName,
           nodes,
@@ -170,6 +185,8 @@ export default function ShareCardDialog({
     return out;
   }, [
     background,
+    transparent,
+    textColor,
     formatIds,
     verseIds,
     questionId,
@@ -308,6 +325,7 @@ export default function ShareCardDialog({
   if (!open) return null;
 
   const many = cards.length > 1;
+  const customColor = !TEXT_COLORS.some((c) => c.hex === textColor);
 
   return (
     <div
@@ -362,44 +380,62 @@ export default function ShareCardDialog({
 
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_310px]">
           {/* Preview */}
-          <div className="relative flex flex-col items-center justify-center gap-3 bg-parchment-2 px-6 py-6">
+          <div className="relative bg-parchment-2 px-6 py-6">
             <div
               aria-hidden="true"
               className="dot-grid pointer-events-none absolute inset-0"
             />
-            <canvas
-              ref={canvasRef}
-              role="img"
-              aria-label={`Preview of the ${card?.format.name.toLowerCase() ?? ""} share card`}
-              className={`relative max-h-[48vh] max-w-full rounded-lg shadow-xl shadow-ink/15 transition-opacity duration-300 ${
-                fontsReady ? "opacity-100" : "opacity-0"
-              }`}
-              style={{ height: "auto", width: "auto" }}
-            />
-            {many && (
-              <div className="relative flex items-center gap-3">
-                <StepButton
-                  label="Previous card"
-                  onClick={() =>
-                    setPreviewIndex(
-                      (i) => (i - 1 + cards.length) % cards.length,
-                    )
-                  }
-                  path="M7.5 2.5 4 6l3.5 3.5"
-                />
-                <span className="font-sans text-2xs tabular-nums text-ink-muted">
-                  {index + 1} / {cards.length}
-                  <span className="ml-2 text-ink-muted/70">
-                    {card?.format.name}
+            {/* Stays in view while the choices beside it scroll. */}
+            <div className="flex flex-col items-center gap-3 md:sticky md:top-6">
+              <canvas
+                ref={canvasRef}
+                role="img"
+                aria-label={`Preview of the ${card?.format.name.toLowerCase() ?? ""} share card`}
+                className={`relative max-h-[48vh] max-w-full rounded-lg shadow-xl shadow-ink/15 transition-opacity duration-300 ${
+                  fontsReady ? "opacity-100" : "opacity-0"
+                }`}
+                // The usual checkerboard stands in for "nothing here".
+                style={{
+                  height: "auto",
+                  width: "auto",
+                  ...(transparent
+                    ? {
+                        background:
+                          // Dark squares under light type, so it can be read.
+                          isLight(textColor)
+                            ? "repeating-conic-gradient(#2b333d 0% 25%, #39424d 0% 50%) 0 0 / 20px 20px"
+                            : "repeating-conic-gradient(#e3e3e3 0% 25%, #ffffff 0% 50%) 0 0 / 20px 20px",
+                      }
+                    : {}),
+                }}
+              />
+              {many && (
+                <div className="relative flex items-center gap-3">
+                  <StepButton
+                    label="Previous card"
+                    onClick={() =>
+                      setPreviewIndex(
+                        (i) => (i - 1 + cards.length) % cards.length,
+                      )
+                    }
+                    path="M7.5 2.5 4 6l3.5 3.5"
+                  />
+                  <span className="font-sans text-2xs tabular-nums text-ink-muted">
+                    {index + 1} / {cards.length}
+                    <span className="ml-2 text-ink-muted/70">
+                      {card?.format.name}
+                    </span>
                   </span>
-                </span>
-                <StepButton
-                  label="Next card"
-                  onClick={() => setPreviewIndex((i) => (i + 1) % cards.length)}
-                  path="M4.5 2.5 8 6l-3.5 3.5"
-                />
-              </div>
-            )}
+                  <StepButton
+                    label="Next card"
+                    onClick={() =>
+                      setPreviewIndex((i) => (i + 1) % cards.length)
+                    }
+                    path="M4.5 2.5 8 6l-3.5 3.5"
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Controls */}
@@ -493,21 +529,78 @@ export default function ShareCardDialog({
             {verses.length > 0 && (
               <>
                 <Label className="mt-5">BACKGROUND</Label>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-2 grid grid-cols-2 gap-2">
                   <Chip
                     active={background === "plain"}
                     onClick={() => setBackground("plain")}
                     label="Plain"
-                    hint="Paper, and nothing else"
+                    hint="Just the passage"
                   />
                   <Chip
                     active={background === "map"}
                     onClick={() => setBackground("map")}
                     label="Your map"
-                    hint="The study, ghosted behind"
+                    hint="The study, set behind"
                   />
                 </div>
               </>
+            )}
+
+            <Label className="mt-5">PAPER</Label>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <Chip
+                active={!transparent}
+                onClick={() => setTransparent(false)}
+                label="Paper"
+                hint="Your theme's parchment"
+              />
+              <Chip
+                active={transparent}
+                onClick={() => setTransparent(true)}
+                label="Transparent"
+                hint="For slides and photos"
+              />
+            </div>
+
+            <Label className="mt-5">TEXT COLOUR</Label>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {TEXT_COLORS.map((c) => (
+                <button
+                  key={c.hex}
+                  type="button"
+                  onClick={() => setTextColor(c.hex)}
+                  aria-label={`${c.name} text`}
+                  aria-pressed={textColor === c.hex}
+                  title={c.name}
+                  style={{ backgroundColor: c.hex }}
+                  className={`h-7 w-7 rounded-full border border-ink-muted/40 ring-offset-2 ring-offset-parchment transition-shadow ${
+                    textColor === c.hex
+                      ? "ring-2 ring-gold"
+                      : "hover:ring-1 hover:ring-gold"
+                  }`}
+                />
+              ))}
+              <label
+                className={`flex cursor-pointer items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-2.5 font-sans text-2xs transition-colors focus-within:border-gold hover:border-gold hover:text-gold ${
+                  customColor
+                    ? "border-gold text-gold"
+                    : "border-rule text-ink-muted"
+                }`}
+              >
+                <input
+                  type="color"
+                  value={textColor}
+                  onChange={(e) => setTextColor(e.target.value)}
+                  aria-label="Custom text colour"
+                  className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                />
+                Custom
+              </label>
+            </div>
+            {isLight(textColor) && !transparent && (
+              <p className="mt-1.5 font-sans text-[10px] text-ink-muted">
+                Light text is hard to read on paper. Try Transparent.
+              </p>
             )}
 
             <Label className="mt-5">SIZES</Label>

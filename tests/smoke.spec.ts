@@ -21,6 +21,9 @@ test("canvas loads, creates a bubble, and persists it across reload", async ({
   // New users start on a blank canvas (no sample seed) — the empty state shows.
   await expect(page.getByText("Double-click anywhere to begin")).toBeVisible();
 
+  // The guided tour greets a first visit and covers the canvas — decline it.
+  await page.getByRole("button", { name: "Maybe later" }).click();
+
   // Create a note via the double-click picker
   await page.mouse.dblclick(360, 620);
   await page.getByRole("menuitem", { name: /Note/ }).click();

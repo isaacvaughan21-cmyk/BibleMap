@@ -85,6 +85,7 @@ export default function DefinitionNode({
             value={data.content}
             singleLine
             autoCorrect={false}
+            formatting={false}
             placeholder="A word to define…"
             className="mt-1 w-44 font-serif text-base text-ink"
             onCommit={lookUp}

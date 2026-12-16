@@ -47,7 +47,7 @@ export default function HelpOverlay({
 
       <div
         ref={panelRef}
-        className="relative mx-auto mt-[14vh] w-[min(440px,calc(100%-2rem))] animate-fade-up rounded-2xl border border-rule bg-parchment px-6 py-5 shadow-2xl shadow-ink/20"
+        className="relative mx-auto mt-[8vh] flex max-h-[84vh] w-[min(440px,calc(100%-2rem))] animate-fade-up flex-col rounded-2xl border border-rule bg-parchment px-6 py-5 shadow-2xl shadow-ink/20"
       >
         <div className="flex items-center justify-between border-b border-rule/70 pb-3">
           <p className="font-sans text-2xs tracking-eyebrow text-ink-muted">
@@ -57,7 +57,7 @@ export default function HelpOverlay({
             esc
           </kbd>
         </div>
-        <ul className="divide-y divide-rule/50">
+        <ul className="-mr-3 min-h-0 divide-y divide-rule/50 overflow-y-auto pr-3">
           {SHORTCUTS.map((s) => (
             <li
               key={s.label}

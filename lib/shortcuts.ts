@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { useCanvasStore } from "@/lib/store/canvas-store";
+import { focusedBubbleEditor } from "@/lib/bubble-clipboard";
+import type { TextStyle } from "@/lib/text-marks";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 
 /** Canvas keyboard shortcuts. */
@@ -13,6 +15,13 @@ export const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ["esc"], label: "Zoom out to the library" },
   { keys: ["mod", "Z"], label: "Undo" },
   { keys: ["mod", "⇧", "Z"], label: "Redo" },
+  { keys: ["mod", "B"], label: "Bold" },
+  { keys: ["mod", "I"], label: "Italic" },
+  { keys: ["mod", "U"], label: "Underline" },
+  { keys: ["mod", "C"], label: "Copy bubbles" },
+  { keys: ["mod", "X"], label: "Cut bubbles" },
+  { keys: ["mod", "V"], label: "Paste bubbles" },
+  { keys: ["mod", "D"], label: "Duplicate bubbles" },
   { keys: ["2×click"], label: "Create a bubble (on the canvas)" },
   { keys: ["2×click"], label: "Open a bubble into its own map" },
   { keys: ["⌫"], label: "Delete selection" },
@@ -27,6 +36,12 @@ export const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ["?"], label: "Keyboard shortcuts" },
 ];
 
+const TEXT_STYLE_KEYS: Record<string, TextStyle | undefined> = {
+  b: "bold",
+  i: "italic",
+  u: "underline",
+};
+
 export function useCanvasShortcuts(handlers: {
   onPalette: () => void;
   onToggleRail: () => void;
@@ -34,6 +49,11 @@ export function useCanvasShortcuts(handlers: {
   onHelp: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  onDuplicate: () => void;
+  /** Bold / italic / underline on selected bubbles, with none being edited. */
+  onTextStyle: (style: TextStyle) => void;
+  /** Whether the canvas is on top — false while a dialog or the Library is. */
+  canvasFree: () => boolean;
   /**
    * Whether Escape should zoom out to the Library. False while any overlay,
    * editor, or menu owns the key — Escape belongs to whatever is on top.
@@ -72,7 +92,25 @@ export function useCanvasShortcuts(handlers: {
         useCanvasStore.getState().openLibrary();
         return;
       }
+      // Duplicate works with a bubble's editor open too: the editor saves and
+      // the whole bubble is copied. Shift/Alt combinations stay the browser's.
+      const plainMod = mod && !e.shiftKey && !e.altKey;
+      if (plainMod && e.key.toLowerCase() === "d") {
+        const editor = focusedBubbleEditor(target);
+        if ((inField && !editor) || !handlers.canvasFree()) return;
+        e.preventDefault();
+        editor?.blur();
+        handlers.onDuplicate();
+        return;
+      }
       if (inField) return;
+
+      const style = TEXT_STYLE_KEYS[e.key.toLowerCase()];
+      if (plainMod && style && handlers.canvasFree()) {
+        e.preventDefault();
+        handlers.onTextStyle(style);
+        return;
+      }
 
       if (e.key === "Escape" && handlers.canLeaveCanvas()) {
         e.preventDefault();

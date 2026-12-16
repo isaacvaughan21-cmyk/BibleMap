@@ -18,6 +18,18 @@ export type Release = {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "0.16.0",
+    date: "2026-12-16",
+    title: "The keys you already know",
+    changes: [
+      "Format as you write: Ctrl/⌘ + B, I and U set bold, italic and underline in notes and questions — on the words you’ve highlighted, or on whole bubbles when you have them selected.",
+      "Copy, cut and paste bubbles with Ctrl/⌘ + C, X and V, along with the lines between them — even into another canvas. Ctrl/⌘ + D duplicates. Press ? for the full list.",
+      "When you share an image with your map behind the passage, the map is now much easier to see, and it still stays quiet behind the words.",
+      "Share images can have a transparent background, with or without your map, ready to lay over a slide or a photo.",
+      "Choose the colour of the words on a share image: pick a ready-made one or any colour you like.",
+    ],
+  },
+  {
     version: "0.15.0",
     date: "2026-12-15",
     title: "Back to your chapter",

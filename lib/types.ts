@@ -1,11 +1,13 @@
 import type { Edge, Node } from "@xyflow/react";
+import type { TextMark } from "@/lib/text-marks";
 
 /** Bubble + connection types shared across the canvas, store, and database. */
 
 export type NodeKind = "question" | "verse" | "note" | "definition";
 export type EdgeKind = "manual" | "crossref";
 
-export type QuestionNodeData = { content: string };
+/** marks = bold / italic / underline ranges over content. */
+export type QuestionNodeData = { content: string; marks?: TextMark[] };
 /** highlights = verbatim phrases within verseText the reader marked. */
 export type VerseNodeData = {
   verseRef: string;
@@ -18,7 +20,7 @@ export type VerseNodeData = {
    */
   highlightColors?: Record<string, string>;
 };
-export type NoteNodeData = { content: string };
+export type NoteNodeData = { content: string; marks?: TextMark[] };
 /** content = the word; definition = the looked-up meaning (denormalized). */
 export type DefinitionNodeData = { content: string; definition?: string };
 

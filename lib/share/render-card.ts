@@ -1,5 +1,6 @@
 import type { HodosEdge, HodosNode } from "@/lib/types";
 import { getHighlighter, type BubbleTheme } from "@/lib/themes";
+import type { TextMark } from "@/lib/text-marks";
 import { versionCredit } from "@/lib/versions";
 import type { ShareFormat } from "./formats";
 import {
@@ -20,11 +21,13 @@ import {
   INK,
   INK_MUTED,
   INK_SOFT,
+  isLight,
   paintFrame,
   paintPaper,
   resolveFonts,
   toRuns,
   trackedWidth,
+  wrapFormatted,
   wrapJoined,
   wrapRuns,
   wrapText,
@@ -52,6 +55,13 @@ export type ShareBackground = "plain" | "map";
 
 export type ShareCardInput = {
   background: ShareBackground;
+  /**
+   * Leave the paper out, so the PNG can be laid over a slide or a photo. The
+   * passage, the map and the colophon are still drawn.
+   */
+  transparent?: boolean;
+  /** Hex colour the card's words are set in; the theme's accents stay. */
+  textColor?: string;
   format: ShareFormat;
   /** The map's name — the card's title. */
   title: string;
@@ -81,11 +91,14 @@ const COMPACT_BELOW = 0.42;
 const GHOST_BELOW = 0.58;
 const SCENE_PAD = 28;
 /**
- * A backdrop is texture, not reading matter. Held well below full size, a
- * three-bubble study reads as a diagram behind the passage rather than as a
- * second copy of it competing for the same words.
+ * How far a small study may be enlarged as a backdrop — enough that three
+ * bubbles reach out past the passage instead of hiding behind it.
  */
-const BACKDROP_MAX_SCALE = 0.6;
+const BACKDROP_MAX_SCALE = 1.3;
+/** How strongly a backdrop map is drawn where nothing is set over it. */
+const BACKDROP_OPACITY = 0.9;
+/** How much of it is taken away directly behind the type. */
+const QUIET_STRENGTH = 0.3;
 
 /* ------------------------------------------------------------------ */
 /* Entry points                                                        */
@@ -147,7 +160,10 @@ export function shareFilename(input: ShareCardInput): string {
   // name — otherwise eight downloads differ only by their size suffix.
   const verse = cardVerse(input);
   const ref = verse?.type === "verse" ? slugify(verse.data.verseRef, 24) : "";
-  return [title, ref, input.format.id].filter(Boolean).join("-") + ".png";
+  const clear = input.transparent ? "transparent" : "";
+  return (
+    [title, ref, input.format.id, clear].filter(Boolean).join("-") + ".png"
+  );
 }
 
 /** The name a batch archive is saved under. */
@@ -298,7 +314,20 @@ type Frame = {
   U: number;
   theme: BubbleTheme;
   accent: string;
+  /** Text colours, strongest to quietest — the reader's choice, or the inks. */
+  text: { main: string; soft: string; muted: string; light: boolean };
 };
+
+function textColors(chosen: string | undefined): Frame["text"] {
+  if (!chosen || chosen === INK)
+    return { main: INK, soft: INK_SOFT, muted: INK_MUTED, light: false };
+  return {
+    main: chosen,
+    soft: alpha(chosen, 0.92),
+    muted: alpha(chosen, 0.78),
+    light: isLight(chosen),
+  };
+}
 
 function paint(ctx: CanvasRenderingContext2D, input: ShareCardInput): void {
   const { width: W, height: H } = input.format;
@@ -310,9 +339,10 @@ function paint(ctx: CanvasRenderingContext2D, input: ShareCardInput): void {
   const U = Math.min(W, H * 0.8);
   const MX = Math.round(W * 0.075);
   const MY = Math.round(U * 0.075);
-  const frame: Frame = { ctx, fonts, W, H, MX, MY, U, theme, accent };
+  const text = textColors(input.textColor);
+  const frame: Frame = { ctx, fonts, W, H, MX, MY, U, theme, accent, text };
 
-  paintPaper(ctx, W, H, theme);
+  if (!input.transparent) paintPaper(ctx, W, H, theme);
   paintFrame(ctx, W, H, Math.round(MX * 0.52), Math.round(MY * 0.52), accent);
 
   const footerTop = paintColophon(frame);
@@ -376,27 +406,84 @@ function paint(ctx: CanvasRenderingContext2D, input: ShareCardInput): void {
     paintEmptyPlate(frame, plate);
     return;
   }
-  paintMapScene(frame, input, fit, plate, ghost ? 0.3 : 1);
-  if (ghost) paintPassageIndex(frame, input, plate);
+  if (!ghost) {
+    paintMapScene(frame, input, fit, plate);
+    return;
+  }
+  const scenery = fitMapScene(frame, input, plate, undefined, true) ?? fit;
+  paintGhostedMap(frame, input, scenery, plate, BACKDROP_OPACITY, {
+    x: plate.x + plate.w / 2,
+    y: plate.y + plate.h / 2,
+    rx: plate.w * 0.5,
+    ry: plate.h * 0.42,
+  });
+  paintPassageIndex(frame, input, plate);
 }
 
 /**
  * The study, ghosted across the plate — the card's wallpaper, not its subject.
  *
- * One fixed opacity can't serve both ends: a small map sits near full size and
- * needs holding right back, while a large one is already tiny and would vanish
- * at the same value. So the wash answers to the fitted scale — the bigger the
- * bubbles, the fainter they're drawn.
+ * It's drawn strongly enough to recognise as a map, then thinned in a soft
+ * ellipse behind the passage, so the words keep their quiet without the whole
+ * study having to fade to nothing.
  */
 function paintMapBackdrop(
   frame: Frame,
   input: ShareCardInput,
   band: Rect,
 ): void {
-  const fit = fitMapScene(frame, input, band, BACKDROP_MAX_SCALE);
+  const fit = fitMapScene(frame, input, band, BACKDROP_MAX_SCALE, true);
   if (!fit) return;
-  const wash = Math.min(0.38, Math.max(0.16, 0.11 / fit.scale));
-  paintMapScene(frame, input, fit, band, wash);
+  paintGhostedMap(frame, input, fit, band, BACKDROP_OPACITY, {
+    x: band.x + band.w / 2,
+    y: band.y + band.h / 2,
+    rx: band.w * 0.56,
+    ry: band.h * 0.4,
+  });
+}
+
+type Ellipse = { x: number; y: number; rx: number; ry: number };
+
+/**
+ * Draw the map on a layer of its own, thin it where type will sit, and lay the
+ * result down once. Working on a layer means overlapping bubbles and arrows
+ * fade together rather than showing through each other — and because the map
+ * itself is thinned, not painted over, it works on a transparent card too.
+ */
+function paintGhostedMap(
+  frame: Frame,
+  input: ShareCardInput,
+  fit: MapFit,
+  plate: Rect,
+  opacity: number,
+  quiet: Ellipse,
+): void {
+  const { ctx, W, H } = frame;
+  const layer = document.createElement("canvas");
+  layer.width = W;
+  layer.height = H;
+  const lctx = layer.getContext("2d");
+  if (!lctx) return;
+  // Light type means a dark ground, where the usual dark lines would vanish.
+  const theme = frame.text.light
+    ? { ...frame.theme, edge: { line: frame.accent, accent: frame.accent } }
+    : frame.theme;
+  paintMapScene({ ...frame, theme, ctx: lctx }, input, fit, plate);
+
+  lctx.globalCompositeOperation = "destination-out";
+  lctx.translate(quiet.x, quiet.y);
+  lctx.scale(quiet.rx, quiet.ry);
+  const g = lctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, `rgba(0, 0, 0, ${QUIET_STRENGTH})`);
+  g.addColorStop(0.55, `rgba(0, 0, 0, ${QUIET_STRENGTH})`);
+  g.addColorStop(1, "rgba(0, 0, 0, 0)");
+  lctx.fillStyle = g;
+  lctx.fillRect(-1, -1, 2, 2);
+
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.drawImage(layer, 0, 0);
+  ctx.restore();
 }
 
 /** Passages named on the card when the map itself is only a backdrop. */
@@ -449,7 +536,7 @@ function paintPassageIndex(
   y += lh * 0.9;
 
   ctx.font = font({ family: fonts.serif, size });
-  ctx.fillStyle = INK;
+  ctx.fillStyle = frame.text.main;
   ctx.textAlign = "center";
   lines.forEach((line, i) => ctx.fillText(line, x, y + lh * (i + 0.78)));
   ctx.textAlign = "left";
@@ -508,7 +595,7 @@ function mapMasthead(frame: Frame, input: ShareCardInput): Masthead {
       y += afterEyebrow;
 
       ctx.font = font({ family: fonts.serif, size, italic: true });
-      ctx.fillStyle = INK;
+      ctx.fillStyle = frame.text.main;
       ctx.textAlign = "center";
       lines.forEach((line, i) =>
         ctx.fillText(line, W / 2, y + titleLh * (i + 0.8)),
@@ -525,7 +612,7 @@ function mapMasthead(frame: Frame, input: ShareCardInput): Masthead {
       y += U * 0.028;
 
       ctx.font = font({ family: fonts.sans, size: metaSize });
-      ctx.fillStyle = INK_MUTED;
+      ctx.fillStyle = frame.text.muted;
       ctx.textAlign = "center";
       ctx.fillText(meta, W / 2, y);
       ctx.textAlign = "left";
@@ -569,7 +656,7 @@ function paintColophon(frame: Frame): number {
 
   const markSize = Math.round(U * 0.028);
   ctx.font = font({ family: fonts.serif, size: markSize });
-  ctx.fillStyle = INK;
+  ctx.fillStyle = frame.text.main;
   ctx.fillText("Hodos", MX, baseline);
   const markW = ctx.measureText("Hodos").width;
 
@@ -580,7 +667,7 @@ function paintColophon(frame: Frame): number {
 
   const siteSize = Math.round(U * 0.015);
   ctx.font = font({ family: fonts.sans, size: siteSize });
-  ctx.fillStyle = INK_MUTED;
+  ctx.fillStyle = frame.text.muted;
   ctx.textAlign = "right";
   ctx.fillText(SITE, W - MX, baseline);
   ctx.textAlign = "left";
@@ -611,6 +698,7 @@ function layoutScene(
   nodes: HodosNode[],
   detail: Detail,
   primaryId: string | null,
+  backdrop: boolean,
 ): { placed: Map<string, Placed>; bounds: Rect } {
   const { ctx, fonts, theme } = frame;
   const placed = new Map<string, Placed>();
@@ -629,6 +717,8 @@ function layoutScene(
       theme,
       detail,
       isPrimary: node.id === primaryId,
+      backdrop,
+      hollow: backdrop && frame.text.light,
     });
     const rect: Rect = { x: node.position.x, y: node.position.y, w, h };
     placed.set(node.id, { rect, paint: draw });
@@ -663,18 +753,19 @@ function fitMapScene(
   input: ShareCardInput,
   plate: Rect,
   maxScale = 1.55,
+  backdrop = false,
 ): MapFit | null {
   const nodes = input.nodes.filter(isRenderable);
   if (!nodes.length || plate.h <= 0) return null;
 
   const primaryId = nodes.reduce((a, b) => (a.id <= b.id ? a : b)).id;
-  let scene = layoutScene(frame, nodes, "full", primaryId);
+  let scene = layoutScene(frame, nodes, "full", primaryId, backdrop);
   let scale = fitScale(scene.bounds, plate, maxScale);
 
   // Too small to read? Re-set the map with headline-only bubbles — a smaller
   // scene, which then fits at a larger scale. Keep whichever reads better.
   if (scale < COMPACT_BELOW) {
-    const compact = layoutScene(frame, nodes, "compact", primaryId);
+    const compact = layoutScene(frame, nodes, "compact", primaryId, backdrop);
     const compactScale = fitScale(compact.bounds, plate, maxScale);
     if (compactScale > scale) {
       scene = compact;
@@ -690,11 +781,9 @@ function paintMapScene(
   input: ShareCardInput,
   { scene, nodes, scale }: MapFit,
   plate: Rect,
-  opacity = 1,
 ): void {
   const { ctx } = frame;
   ctx.save();
-  ctx.globalAlpha = opacity;
   ctx.beginPath();
   ctx.rect(plate.x, plate.y, plate.w, plate.h);
   ctx.clip();
@@ -731,7 +820,7 @@ function fitScale(bounds: Rect, plate: Rect, maxScale: number): number {
 function paintEmptyPlate(frame: Frame, plate: Rect): void {
   const { ctx, fonts, U } = frame;
   ctx.font = font({ family: fonts.serif, size: U * 0.026, italic: true });
-  ctx.fillStyle = alpha(INK_MUTED, 0.7);
+  ctx.fillStyle = frame.text.muted;
   ctx.textAlign = "center";
   ctx.fillText(
     "Place a bubble or two, then share your map.",
@@ -777,13 +866,25 @@ function paintVersePlate(
 
   const questionLines = (() => {
     if (!question) return [];
-    ctx.font = font({ family: fonts.serif, size: questionSize, italic: true });
-    return wrapText(ctx, bodyOf(question), maxW, 3);
+    return wrapFormatted(
+      ctx,
+      bodyOf(question),
+      marksOf(question),
+      { family: fonts.serif, size: questionSize, italic: true },
+      maxW,
+      3,
+    );
   })();
   const noteLines = (() => {
     if (!note) return [];
-    ctx.font = font({ family: fonts.serif, size: noteSize, italic: true });
-    return wrapText(ctx, bodyOf(note), maxW * 0.9, 3);
+    return wrapFormatted(
+      ctx,
+      bodyOf(note),
+      marksOf(note),
+      { family: fonts.serif, size: noteSize, italic: true },
+      maxW * 0.9,
+      3,
+    );
   })();
 
   const fixed =
@@ -828,13 +929,17 @@ function paintVersePlate(
 
   if (questionLines.length) {
     ctx.font = font({ family: fonts.serif, size: questionSize, italic: true });
-    ctx.fillStyle = alpha(INK_MUTED, 0.95);
-    ctx.textAlign = "center";
     const lh = questionSize * 1.35;
     questionLines.forEach((line, i) =>
-      ctx.fillText(line, x, y + lh * (i + 0.8)),
+      drawRunLine(
+        ctx,
+        line,
+        x - line.width / 2,
+        y + lh * (i + 0.8),
+        questionSize,
+        frame.text.muted,
+      ),
     );
-    ctx.textAlign = "left";
     y += questionLines.length * lh + gap;
   }
 
@@ -863,13 +968,15 @@ function paintVersePlate(
       x - line.width / 2 - shift,
       y + verseLh * (i + 0.78),
       verseSize,
-      INK,
+      frame.text.main,
+      // Highlighter pens are all pale, so light type turns to ink on them.
+      frame.text.light ? INK : frame.text.main,
     );
   });
   y += verseLines.length * verseLh;
 
   ctx.font = font({ family: fonts.sans, size: markSize, weight: 500 });
-  ctx.fillStyle = alpha(INK_MUTED, 0.85);
+  ctx.fillStyle = frame.text.muted;
   if (markInline && lastLine) {
     drawTracked(
       ctx,
@@ -894,11 +1001,17 @@ function paintVersePlate(
     ctx.stroke();
     y += gap * 0.5;
     ctx.font = font({ family: fonts.serif, size: noteSize, italic: true });
-    ctx.fillStyle = INK_SOFT;
-    ctx.textAlign = "center";
     const lh = noteSize * 1.5;
-    noteLines.forEach((line, i) => ctx.fillText(line, x, y + lh * (i + 0.8)));
-    ctx.textAlign = "left";
+    noteLines.forEach((line, i) =>
+      drawRunLine(
+        ctx,
+        line,
+        x - line.width / 2,
+        y + lh * (i + 0.8),
+        noteSize,
+        frame.text.soft,
+      ),
+    );
   }
 }
 
@@ -909,6 +1022,12 @@ function bodyOf(node: HodosNode): string {
   return node.type === "verse"
     ? ""
     : ((node.data as { content?: string }).content ?? "");
+}
+
+function marksOf(node: HodosNode): TextMark[] | undefined {
+  return node.type === "note" || node.type === "question"
+    ? node.data.marks
+    : undefined;
 }
 
 function formatDate(date: Date | undefined): string {

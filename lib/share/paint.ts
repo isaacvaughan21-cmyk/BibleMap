@@ -1,5 +1,6 @@
 import type { NodeKind } from "@/lib/types";
 import type { BubbleTheme } from "@/lib/themes";
+import { styledRuns, type TextMark } from "@/lib/text-marks";
 
 /**
  * Canvas 2D painting primitives for the share card.
@@ -55,6 +56,15 @@ export function mix(a: string, b: string, amount: number): string {
 export function alpha(hex: string, a: number): string {
   const [r, g, b] = parseHex(hex);
   return `rgba(${r}, ${g}, ${b}, ${a})`;
+}
+
+/** Light enough that it needs a dark ground (WCAG relative luminance). */
+export function isLight(hex: string): boolean {
+  const [r, g, b] = parseHex(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4;
 }
 
 /** The bubble palette for one node type, mirroring the CSS in globals.css. */
@@ -271,9 +281,15 @@ export function drawTracked(
 /* Highlighted runs                                                    */
 /* ------------------------------------------------------------------ */
 
-export type TextRun = { text: string; mark?: string };
-type Token = { text: string; mark?: string; space: boolean };
-export type Seg = { text: string; mark?: string; x: number; w: number };
+/** `font` overrides the context's font for this run; unset inherits it. */
+export type TextRun = {
+  text: string;
+  mark?: string;
+  font?: string;
+  underline?: boolean;
+};
+type Token = TextRun & { space: boolean };
+export type Seg = TextRun & { x: number; w: number };
 export type WrappedLine = { segs: Seg[]; width: number };
 
 function escapeRegExp(s: string): string {
@@ -311,6 +327,33 @@ export function toRuns(
     );
 }
 
+/** The reader's bold / italic / underline, as runs set in `base`. */
+export function formattedRuns(
+  text: string,
+  marks: TextMark[] | undefined,
+  base: FontSpec,
+): TextRun[] {
+  return styledRuns(text, marks).map((r) => ({
+    text: r.text,
+    underline: r.underline || undefined,
+    font: font({
+      ...base,
+      weight: r.bold ? 700 : base.weight,
+      italic: r.italic !== !!base.italic,
+    }),
+  }));
+}
+
+/** Width of a run in its own font, leaving the context's font as it was. */
+function measureRun(ctx: CanvasRenderingContext2D, run: TextRun): number {
+  if (!run.font) return ctx.measureText(run.text).width;
+  const prev = ctx.font;
+  ctx.font = run.font;
+  const w = ctx.measureText(run.text).width;
+  ctx.font = prev;
+  return w;
+}
+
 /** Wrap styled runs, keeping each highlight's colour attached to its words. */
 export function wrapRuns(
   ctx: CanvasRenderingContext2D,
@@ -322,7 +365,7 @@ export function wrapRuns(
   for (const run of runs) {
     for (const piece of run.text.split(/(\s+)/)) {
       if (!piece) continue;
-      tokens.push({ text: piece, mark: run.mark, space: /^\s+$/.test(piece) });
+      tokens.push({ ...run, text: piece, space: /^\s+$/.test(piece) });
     }
   }
 
@@ -330,7 +373,7 @@ export function wrapRuns(
   let line: Token[] = [];
   let width = 0;
   for (const token of tokens) {
-    const w = ctx.measureText(token.text).width;
+    const w = measureRun(ctx, token);
     if (line.length && width + w > maxWidth && !token.space) {
       lines.push(line);
       line = [token];
@@ -352,12 +395,24 @@ export function wrapRuns(
     let x = 0;
     for (const t of toks) {
       const last = segs[segs.length - 1];
-      const w = ctx.measureText(t.text).width;
-      if (last && last.mark === t.mark) {
+      const w = measureRun(ctx, t);
+      if (
+        last &&
+        last.mark === t.mark &&
+        last.font === t.font &&
+        last.underline === t.underline
+      ) {
         last.text += t.text;
         last.w += w;
       } else {
-        segs.push({ text: t.text, mark: t.mark, x, w });
+        segs.push({
+          text: t.text,
+          mark: t.mark,
+          font: t.font,
+          underline: t.underline,
+          x,
+          w,
+        });
       }
       x += w;
     }
@@ -372,6 +427,32 @@ export function wrapRuns(
   });
 }
 
+/**
+ * Wrap bubble text with its formatting. Unformatted text takes the plain path,
+ * so it breaks exactly where it always has.
+ */
+export function wrapFormatted(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  marks: TextMark[] | undefined,
+  spec: FontSpec,
+  maxWidth: number,
+  maxLines = Infinity,
+): WrappedLine[] {
+  ctx.font = font(spec);
+  if (!marks?.length)
+    return wrapText(ctx, text, maxWidth, maxLines).map((line) => {
+      const w = ctx.measureText(line).width;
+      return { segs: [{ text: line, x: 0, w }], width: w };
+    });
+  const lines = wrapRuns(ctx, formattedRuns(text, marks, spec), maxWidth);
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  const tail = kept[kept.length - 1]?.segs.slice(-1)[0];
+  if (tail) tail.text = `${tail.text.trimEnd()}…`;
+  return kept;
+}
+
 /** Paint one wrapped line: highlight bands first, then the glyphs on top. */
 export function drawRunLine(
   ctx: CanvasRenderingContext2D,
@@ -380,6 +461,8 @@ export function drawRunLine(
   baseline: number,
   fontSize: number,
   color: string,
+  /** Colour for words on a highlight band, where `color` may not read. */
+  markedColor = color,
 ): void {
   for (const seg of line.segs) {
     if (!seg.mark) continue;
@@ -394,8 +477,20 @@ export function drawRunLine(
     );
     ctx.fill();
   }
-  ctx.fillStyle = color;
-  for (const seg of line.segs) ctx.fillText(seg.text, x + seg.x, baseline);
+  const base = ctx.font;
+  for (const seg of line.segs) {
+    ctx.fillStyle = seg.mark ? markedColor : color;
+    ctx.font = seg.font ?? base;
+    ctx.fillText(seg.text, x + seg.x, baseline);
+    if (seg.underline)
+      ctx.fillRect(
+        x + seg.x,
+        baseline + fontSize * 0.12,
+        seg.w,
+        Math.max(0.75, fontSize * 0.055),
+      );
+  }
+  ctx.font = base;
 }
 
 /* ------------------------------------------------------------------ */

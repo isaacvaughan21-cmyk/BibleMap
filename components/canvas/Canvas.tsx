@@ -31,6 +31,7 @@ import { downloadExport, parseImport } from "@/lib/map-io";
 import { buildOutline } from "@/lib/notes/build-outline";
 import { setCompiledDoc } from "@/lib/notes/compiled-doc";
 import { useCanvasShortcuts } from "@/lib/shortcuts";
+import { duplicateSelection, useBubbleClipboard } from "@/lib/bubble-clipboard";
 import type { EdgeKind, NodeKind } from "@/lib/types";
 import TopBar from "./TopBar";
 import RightRail from "./RightRail";
@@ -271,7 +272,35 @@ function CanvasInner() {
     return () => document.removeEventListener("visibilitychange", report);
   }, []);
 
+  // Cut, copy, paste and formatting act on the canvas only when nothing is
+  // laid over it.
+  const canvasFree = () => {
+    const s = useCanvasStore.getState();
+    return (
+      !paletteOpen &&
+      !helpOpen &&
+      !shareOpen &&
+      !importPending &&
+      !menu &&
+      !picker &&
+      !s.libraryOpen &&
+      !s.pendingNav &&
+      !s.versePickerNodeId
+    );
+  };
+  useBubbleClipboard({ canvasFree, say: (text) => setToast({ text }) });
+
   useCanvasShortcuts({
+    canvasFree,
+    onDuplicate: duplicateSelection,
+    onTextStyle: (style) => {
+      const s = useCanvasStore.getState();
+      if (s.toggleTextStyle(style)) return;
+      if (s.nodes.some((n) => n.selected && n.type === "verse"))
+        setToast({
+          text: "Verses keep their own type — select words to highlight them.",
+        });
+    },
     onPalette: () => setPaletteOpen((o) => !o),
     onToggleRail: () => setRailOpen((o) => !o),
     onAsk: () => setAskOpen((o) => !o),
@@ -1146,7 +1175,7 @@ function FlowSurface(props: {
     (e: React.MouseEvent, node: Node) => {
       if (e.shiftKey) return;
       // Clicks inside an active editor belong to the editor.
-      if ((e.target as HTMLElement).tagName === "TEXTAREA") return;
+      if ((e.target as HTMLElement).closest(".node-editor")) return;
       if (clickTimer.current) clearTimeout(clickTimer.current);
       clickTimer.current = setTimeout(() => {
         clickTimer.current = null;
@@ -1170,7 +1199,7 @@ function FlowSurface(props: {
         clickTimer.current = null;
       }
       // Double-click inside an active editor = native word-select.
-      if ((e.target as HTMLElement).tagName === "TEXTAREA") return;
+      if ((e.target as HTMLElement).closest(".node-editor")) return;
       requestOpen(node.id);
     },
     [requestOpen],
